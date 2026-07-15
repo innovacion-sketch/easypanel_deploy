@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sidhe — Expediente Digital</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ── RESET & VARIABLES ──────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F5F2;--surface:#FFFFFF;--surface2:#F0EDE8;--surface3:#E8E4DE;
+  --accent:#1B3A4B;--accent2:#C97B45;--accent-light:#E8F4F8;--accent-border:rgba(27,58,75,0.2);
+  --text:#1A1A1A;--text2:#5A5A5A;--text3:#9A9A9A;
+  --border:#DDD8D0;--border2:#C8C2B8;
+  --green:#2D6A4F;--green-bg:#D8F3DC;--green-border:#2D6A4F;
+  --red:#A4262C;--red-bg:#FDE8E8;
+  --amber:#B45309;--amber-bg:#FEF3C7;--amber-border:#F59E0B;
+  --radius:10px;--radius-lg:16px;--radius-xl:20px;
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 4px 12px rgba(0,0,0,0.04);
+}
+
+/* ── BASE ───────────────────────────────────────────────────── */
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+.app{max-width:980px;margin:0 auto;padding:1.5rem}
+
+/* ── HEADER ─────────────────────────────────────────────────── */
+.header{background:var(--accent);border-radius:var(--radius-xl);padding:1.5rem 2rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:1.5rem;box-shadow:0 4px 24px rgba(27,58,75,0.25)}
+.logo-box{width:54px;height:54px;background:white;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.logo-box img{width:48px;height:48px;object-fit:contain;display:block;border-radius:8px}
+.header-text h1{font-family:'DM Serif Display',serif;font-size:22px;color:white;font-weight:400;letter-spacing:-0.3px}
+.header-text p{font-size:13px;color:rgba(255,255,255,0.55);margin-top:3px}
+.header-right{margin-left:auto;text-align:right}
+.date-big{font-size:17px;font-weight:600;color:white}
+.date-sub{font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px}
+.sucursal-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:5px 12px;margin-top:8px;cursor:pointer;transition:background 0.2s}
+.sucursal-badge:hover{background:rgba(255,255,255,0.18)}
+.sucursal-badge span{font-size:12px;color:rgba(255,255,255,0.85);font-weight:500}
+.sucursal-badge svg{width:12px;height:12px;stroke:rgba(255,255,255,0.6)}
+
+/* ── PROGRESS ───────────────────────────────────────────────── */
+.progress-wrap{background:var(--surface);border-radius:var(--radius-lg);border:1px solid var(--border);margin-bottom:1.5rem;overflow:hidden;box-shadow:var(--shadow)}
+.progress-bar-track{height:3px;background:var(--surface2)}
+.progress-bar-fill{height:3px;background:var(--accent2);transition:width 0.45s cubic-bezier(0.4,0,0.2,1)}
+.steps-row{display:flex}
+.step-tab{flex:1;padding:13px 10px;cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text3);font-weight:500;border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:5px;transition:all 0.2s;border-bottom:2px solid transparent;white-space:nowrap}
+.step-tab:last-child{border-right:none}
+.step-icon{width:26px;height:26px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text3);transition:all 0.2s}
+.step-tab.active{color:var(--accent);border-bottom-color:var(--accent2)}
+.step-tab.active .step-icon{background:var(--accent);color:white}
+.step-tab.done{color:var(--green)}
+.step-tab.done .step-icon{background:var(--green-bg);color:var(--green)}
+
+/* ── PANELS ─────────────────────────────────────────────────── */
+.panel{display:none;animation:fadeUp 0.25s ease}
+.panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── CARDS ──────────────────────────────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.75rem;margin-bottom:1rem;box-shadow:var(--shadow)}
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border)}
+.card-title{font-family:'DM Serif Display',serif;font-size:21px;color:var(--accent);font-weight:400;letter-spacing:-0.2px}
+.card-sub{font-size:13px;color:var(--text3);margin-top:4px}
+.card-badge{background:var(--accent-light);color:var(--accent);font-size:11px;font-weight:600;padding:5px 12px;border-radius:20px;white-space:nowrap;border:1px solid var(--accent-border)}
+
+/* ── FORM ELEMENTS ──────────────────────────────────────────── */
+.form-grid{display:grid;gap:16px;margin-bottom:16px}
+.cols2{grid-template-columns:1fr 1fr}
+.cols3{grid-template-columns:1fr 1fr 1fr}
+.cols1{grid-template-columns:1fr}
+.field{display:flex;flex-direction:column;gap:7px}
+.field label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px}
+.field input,.field select{font-family:'DM Sans',sans-serif;font-size:14px;padding:11px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);color:var(--text);transition:border 0.2s,background 0.2s,box-shadow 0.2s;outline:none;-webkit-appearance:none}
+.field input:focus,.field select:focus{border-color:var(--accent);background:white;box-shadow:0 0 0 3px rgba(27,58,75,0.09)}
+.field input.error,.field select.error{border-color:var(--red);background:var(--red-bg);box-shadow:0 0 0 3px rgba(164,38,44,0.09)}
+.field .err-msg{font-size:11px;color:var(--red);font-weight:500;display:none;margin-top:2px}
+.field input.error~.err-msg,.field select.error~.err-msg{display:block}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1A1A1A;color:white;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:500;z-index:200;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* ── SECTION DIVIDER ─────────────────────────────────────────── */
+.sdiv{display:flex;align-items:center;gap:12px;margin:1.5rem 0 1rem}
+.sdiv span{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.7px;white-space:nowrap}
+.sdiv::before,.sdiv::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── CHECKBOXES ─────────────────────────────────────────────── */
+.checks-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.check-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;background:var(--surface2);transition:all 0.15s;user-select:none;-webkit-user-select:none}
+.check-item:active{transform:scale(0.98)}
+.check-item.checked{background:var(--accent-light);border-color:var(--accent)}
+.check-item input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.check-item span{font-size:13px;color:var(--text);line-height:1.3}
+
+/* ── DOLOR ──────────────────────────────────────────────────── */
+.dolor-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dolor-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px;display:flex;align-items:center;justify-content:space-between}
+.dolor-name{font-size:13px;font-weight:500;color:var(--text)}
+.side-btns{display:flex;gap:6px}
+.side-btn{padding:5px 14px;border-radius:6px;border:1px solid var(--border);background:white;cursor:pointer;font-size:12px;font-weight:500;color:var(--text2);transition:all 0.15s;font-family:'DM Sans',sans-serif}
+.side-btn.on{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+
+/* ── VALORACIÓN ─────────────────────────────────────────────── */
+.valoracion-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.val-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.val-name{font-size:13px;font-weight:500;color:var(--text);min-width:80px}
+.val-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end;flex:1}
+.val-btns{display:flex;gap:6px;flex-wrap:wrap}
+.val-btn{padding:5px 14px;border-radius:6px;border:1px solid var(--border);background:white;cursor:pointer;font-size:12px;font-weight:500;color:var(--text2);transition:all 0.15s;font-family:'DM Sans',sans-serif}
+.val-btn.on{background:var(--accent-light);border-color:var(--accent);color:var(--accent)}
+.val-btn.on.neutro{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.lat-btns{display:flex;gap:6px;flex-wrap:wrap;padding-left:8px;border-left:1px solid var(--border)}
+.lat-btn{padding:5px 12px;border-radius:6px;border:1px dashed var(--border2);background:white;cursor:pointer;font-size:11px;font-weight:500;color:var(--text3);transition:all 0.15s;font-family:'DM Sans',sans-serif}
+.lat-btn.on{background:#FFF5E5;border-color:#E0A458;border-style:solid;color:#A06820}
+
+/* ── TIPO DE ORDEN ──────────────────────────────────────────── */
+.orden-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.orden-btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);cursor:pointer;font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;letter-spacing:0.3px;transition:all 0.15s;background:var(--surface2);color:var(--text2);flex:1 1 auto;min-width:110px;text-align:center}
+.orden-btn:hover{background:white;border-color:var(--border2);color:var(--text)}
+.orden-btn.on{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 3px 8px rgba(27,58,75,0.2)}
+
+/* ── TEXTAREA ───────────────────────────────────────────────── */
+.field textarea{font-family:'DM Sans',sans-serif;font-size:14px;padding:11px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);color:var(--text);transition:border 0.2s,background 0.2s,box-shadow 0.2s;outline:none;resize:vertical;min-height:90px;line-height:1.5}
+.field textarea:focus{border-color:var(--accent);background:white;box-shadow:0 0 0 3px rgba(27,58,75,0.09)}
+
+/* ── DOCUMENT SCROLL ─────────────────────────────────────────── */
+.doc-scroll{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;max-height:240px;overflow-y:auto;margin-bottom:1rem}
+.doc-scroll::-webkit-scrollbar{width:4px}
+.doc-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.doc-text{font-size:13px;color:var(--text2);line-height:1.85}
+.doc-text p{margin-bottom:0.75rem}
+.doc-text p:last-child{margin-bottom:0}
+.doc-text strong{color:var(--text);font-weight:600}
+
+/* ── SIGNATURE ──────────────────────────────────────────────── */
+.sig-section{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-top:1rem}
+.sig-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px}
+.sig-name-input{width:100%;font-family:'DM Serif Display',serif;font-size:17px;font-style:italic;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius);background:white;color:var(--accent);margin-bottom:10px;outline:none;letter-spacing:0.3px}
+.sig-name-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(27,58,75,0.09)}
+.canvas-wrap{border:1px dashed var(--border2);border-radius:var(--radius);background:white;overflow:hidden;position:relative}
+.canvas-wrap canvas{display:block;touch-action:none;cursor:crosshair;width:100%}
+.canvas-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:13px;color:var(--text3);pointer-events:none;text-align:center;transition:opacity 0.3s}
+.sig-actions{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.sig-actions span{font-size:12px;color:var(--text3)}
+
+/* ── ACCEPT ROW ─────────────────────────────────────────────── */
+.accept-row{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--accent-light);border:1px solid var(--accent-border);border-radius:var(--radius);margin-bottom:1rem;cursor:pointer}
+.accept-row input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.accept-row label{font-size:14px;color:var(--accent);font-weight:500;cursor:pointer}
+
+/* ── BUTTONS ─────────────────────────────────────────────────── */
+.btn{font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;padding:11px 22px;border-radius:var(--radius);border:1px solid var(--border);background:white;color:var(--text2);cursor:pointer;transition:all 0.15s}
+.btn:hover{background:var(--surface2);color:var(--text)}
+.btn:active{transform:scale(0.98)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:white}
+.btn-primary:hover{background:#152f3e;color:white}
+.btn-danger{background:var(--red-bg);border-color:var(--red);color:var(--red);font-size:12px;padding:7px 14px}
+.btn-finalizar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px;background:var(--accent);border:none;border-radius:var(--radius);color:white;font-size:17px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.2s;margin-bottom:4px;box-shadow:0 4px 14px rgba(27,58,75,0.25)}
+.btn-finalizar:hover{opacity:0.9}
+.btn-finalizar:disabled{opacity:0.5;cursor:not-allowed;box-shadow:none}
+.btn-wa{background:#25D366;box-shadow:0 4px 14px rgba(37,211,102,0.3)}
+.btn-wa:hover{background:#1FB855}
+.btn-pendiente{background:var(--amber);box-shadow:0 4px 14px rgba(180,83,9,0.25)}
+.btn-pendiente:hover{background:#92400e}
+
+/* ── TICKET ─────────────────────────────────────────────────── */
+.ticket-tabs{display:flex;gap:6px;margin-top:1rem;border-bottom:1px solid var(--border)}
+.ticket-tab{flex:1;padding:10px 12px;background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text3);transition:all 0.15s}
+.ticket-tab:hover{color:var(--text)}
+.ticket-tab.active{color:var(--accent);border-bottom-color:var(--accent2);font-weight:600}
+.ticket-zone{margin-top:1rem;padding:24px;border:2px dashed var(--border2);border-radius:var(--radius-lg);background:var(--surface2);text-align:center;min-height:240px;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.ticket-zone.has-photo{border-style:solid;background:white;padding:14px}
+.ticket-icon{font-size:54px;line-height:1;margin-bottom:14px;opacity:0.6}
+.ticket-hint{color:var(--text3);font-size:14px;margin-bottom:14px}
+.ticket-btn{display:inline-block;cursor:pointer}
+#ticket-preview{max-width:100%;max-height:420px;border-radius:var(--radius);border:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,0.08);display:block;margin:0 auto}
+.ticket-actions{display:flex;gap:8px;margin-top:14px;justify-content:center;flex-wrap:wrap}
+.ticket-actions label{cursor:pointer}
+.btn-drive{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;background:var(--accent);border:none;border-radius:var(--radius);color:white;font-size:14px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.15s;margin-bottom:10px}
+.btn-drive:active{opacity:0.85}
+.btn-download{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px;background:white;border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s;margin-bottom:10px}
+.btn-download:hover{background:var(--surface2);border-color:var(--border2)}
+
+/* ── NAV ─────────────────────────────────────────────────────── */
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border)}
+
+/* ── SUMMARY ─────────────────────────────────────────────────── */
+.summary-header{text-align:center;padding:1.5rem 0 1rem}
+.check-circle{width:64px;height:64px;background:var(--green-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:28px}
+.summary-header h2{font-family:'DM Serif Display',serif;font-size:26px;color:var(--accent);font-weight:400}
+.summary-header p{font-size:14px;color:var(--text3);margin-top:6px}
+.sum-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:10px}
+.sum-card h4{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.sum-row{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:13px}
+.sum-key{color:var(--text3)}
+.sum-val{color:var(--text);font-weight:500;text-align:right;max-width:60%}
+.signed-pill{background:var(--green-bg);color:var(--green);font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid rgba(45,106,79,0.25)}
+.drive-status{font-size:13px;text-align:center;padding:8px 12px;border-radius:var(--radius);margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:6px}
+.drive-status.pending{background:var(--surface2);color:var(--text3);border:1px solid var(--border)}
+.drive-status.uploading{background:#EEF4FF;color:#3B5BDB;border:1px solid #BAC8FF}
+.drive-status.done{background:var(--green-bg);color:var(--green);border:1px solid rgba(45,106,79,0.3)}
+.drive-status.error{background:var(--red-bg);color:var(--red);border:1px solid rgba(164,38,44,0.3)}
+
+/* ── MODAL SUCURSAL / ESPECIALISTA ──────────────────────────── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:100;align-items:center;justify-content:center;padding:1rem}
+.modal-bg.open{display:flex}
+.modal{background:white;border-radius:var(--radius-xl);padding:2rem;width:380px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+.modal h3{font-family:'DM Serif Display',serif;font-size:20px;color:var(--accent);margin-bottom:6px}
+.modal p{font-size:13px;color:var(--text3);margin-bottom:1.25rem}
+.modal .field{margin-bottom:1rem}
+.modal select,.modal input{width:100%}
+
+/* ── HOME / LISTA DE EXPEDIENTES ─────────────────────────────── */
+.home-actions{display:flex;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap}
+.home-actions .btn{flex:1;min-width:160px;padding:14px;font-size:14px;font-weight:600}
+.btn-new{background:var(--accent);border-color:var(--accent);color:white}
+.btn-new:hover{background:#152f3e;color:white}
+.btn-recepcion{background:var(--accent2);border-color:var(--accent2);color:white}
+.btn-recepcion:hover{background:#b06a3a;color:white}
+.list-filter{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.filter-pill{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:white;font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s}
+.filter-pill.on{background:var(--accent);border-color:var(--accent);color:white}
+.filter-search{flex:1;min-width:200px;padding:8px 14px;border:1px solid var(--border);border-radius:20px;font-family:'DM Sans',sans-serif;font-size:13px;background:white;outline:none}
+.filter-search:focus{border-color:var(--accent)}
+.exp-list{display:flex;flex-direction:column;gap:8px}
+.exp-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:14px;transition:all 0.15s}
+.exp-row:hover{border-color:var(--border2);box-shadow:var(--shadow)}
+.exp-info{flex:1;min-width:0}
+.exp-name{font-weight:600;color:var(--text);font-size:14px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp-meta{font-size:11px;color:var(--text3);display:flex;gap:10px;flex-wrap:wrap}
+.exp-meta span{white-space:nowrap}
+.exp-status{padding:4px 10px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.exp-status.enviado{background:var(--green-bg);color:var(--green);border:1px solid rgba(45,106,79,0.3)}
+.exp-status.pendiente{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.exp-status.error{background:var(--red-bg);color:var(--red);border:1px solid rgba(164,38,44,0.3)}
+.exp-actions-row{display:flex;gap:6px;flex-shrink:0}
+.exp-btn-sm{padding:6px 12px;border-radius:6px;border:1px solid var(--border);background:white;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s;white-space:nowrap}
+.exp-btn-sm:hover{background:var(--surface2)}
+.exp-btn-sm.primary{background:var(--amber);border-color:var(--amber);color:white}
+.exp-btn-sm.primary:hover{background:#92400e;color:white}
+.exp-btn-sm.locked{opacity:0.5;cursor:not-allowed}
+.exp-empty{text-align:center;padding:3rem 1rem;color:var(--text3);font-size:14px}
+.exp-empty-icon{font-size:48px;margin-bottom:12px;opacity:0.4}
+.exp-loading{text-align:center;padding:2rem;color:var(--text3);font-size:13px}
+.specialist-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:var(--accent-light);border:1px solid var(--accent-border);border-radius:20px;font-size:11px;color:var(--accent);font-weight:500}
+.specialist-chip button{background:none;border:none;cursor:pointer;color:var(--accent);font-size:13px;padding:0;margin-left:2px}
+
+/* ── RESPONSIVE ────────────────────────────────────────────── */
+@media (max-width:900px){
+  .app{padding:1rem}
+  .header{padding:1.1rem 1.25rem;gap:1rem}
+  .header-text h1{font-size:19px}
+  .cols3{grid-template-columns:1fr 1fr}
+  .card{padding:1.25rem}
+  .card-title{font-size:18px}
+  .checks-grid{grid-template-columns:repeat(2,1fr)}
+  .dolor-grid{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .app{padding:0.75rem}
+  .header{flex-direction:column;align-items:flex-start;gap:0.75rem;padding:1rem 1.1rem;border-radius:var(--radius-lg)}
+  .header-right{margin-left:0;display:flex;align-items:center;justify-content:space-between;width:100%}
+  .date-big{font-size:15px}
+  .sucursal-badge{margin-top:0}
+  .cols2,.cols3{grid-template-columns:1fr}
+  .step-tab{padding:10px 6px;font-size:10px;gap:4px}
+  .step-icon{width:22px;height:22px;font-size:10px}
+  .card{padding:1rem;border-radius:var(--radius)}
+  .card-header{flex-direction:column;gap:8px;margin-bottom:1rem;padding-bottom:0.85rem}
+  .card-badge{align-self:flex-start}
+  .card-title{font-size:17px}
+  .checks-grid{grid-template-columns:repeat(2,1fr);gap:6px}
+  .check-item{padding:10px 10px}
+  .check-item span{font-size:12px}
+  .dolor-grid{grid-template-columns:1fr}
+  .canvas-wrap canvas{height:220px!important}
+  .nav-row{flex-direction:column-reverse;gap:10px}
+  .nav-row .btn{width:100%;text-align:center;justify-content:center}
+  .sum-row{flex-direction:column;gap:2px}
+  .sum-val{text-align:left;max-width:100%}
+  .modal{padding:1.5rem}
+  .toast{width:calc(100vw - 2rem);text-align:center;white-space:normal}
+  .sig-name-input{font-size:15px}
+  .doc-scroll{max-height:200px}
+  .step-tab{font-size:0}
+  .step-icon{font-size:11px;width:24px;height:24px}
+  .exp-row{flex-wrap:wrap}
+  .exp-actions-row{width:100%;margin-top:6px}
+  .exp-actions-row .exp-btn-sm{flex:1}
+}
+@media (max-width:400px){
+  .app{padding:0.5rem}
+  .header{padding:0.85rem}
+  .header-text h1{font-size:16px}
+  .header-text p{font-size:11px}
+  .checks-grid{grid-template-columns:1fr}
+  .card{padding:0.85rem}
+  .field input,.field select{font-size:13px;padding:10px 12px}
+  .btn{padding:12px 16px;font-size:13px}
+  .btn-drive{padding:14px;font-size:14px}
+  .canvas-wrap canvas{height:160px!important}
+  .doc-scroll{max-height:160px;padding:0.85rem 1rem}
+}
+@media (min-width:1200px){
+  .app{padding:2rem 2.5rem}
+  .card{padding:2rem}
+  .checks-grid{grid-template-columns:repeat(3,1fr)}
+  .dolor-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- MODAL SELECTOR DE SUCURSAL + ESPECIALISTA -->
+<div class="modal-bg open" id="modal-sucursal">
+  <div class="modal">
+    <h3>Bienvenido a Sidhe</h3>
+    <p>Identifícate y selecciona tu sucursal para continuar</p>
+    <div class="field">
+      <label>Tu nombre (especialista)</label>
+      <input id="input-especialista-modal" placeholder="Tu nombre completo"/>
+    </div>
+    <div class="field">
+      <label>Sucursal</label>
+      <select id="select-sucursal">
+        <option value="">— Seleccionar sucursal —</option>
+        <option>Bogotá</option>
+        <option>Cali</option>
+        <option>Medellín</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="setSucursal()">Entrar</button>
+  </div>
+</div>
+
+<div class="app">
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo-box"><img src="data:image/jpeg;base64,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" alt="Sidhe"/></div>
+  <div class="header-text">
+    <h1>Expediente Digital</h1>
+    <p>SIDHE S.A.S.</p>
+  </div>
+  <div class="header-right">
+    <div class="date-big" id="fecha-display"></div>
+    <div class="date-sub">Fecha de consulta</div>
+    <div class="sucursal-badge" onclick="document.getElementById('modal-sucursal').classList.add('open')">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.5" stroke-linecap="round"><path d="M8 9a3 3 0 100-6 3 3 0 000 6z"/><path d="M3 14s1-2 5-2 5 2 5 2"/></svg>
+      <span id="sucursal-label">Seleccionar sucursal</span>
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     PANEL HOME — LISTA DE EXPEDIENTES
+═════════════════════════════════════════════════════════════ -->
+<div class="panel active" id="panel-home">
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Expedientes</div>
+      <div class="card-sub">Sucursal: <span id="home-sucursal-label">—</span> · Especialista: <span id="home-especialista-label">—</span></div>
+    </div>
+    <div class="specialist-chip">
+      <span id="home-spec-chip">—</span>
+      <button onclick="cambiarEspecialista()" title="Cambiar especialista">✏️</button>
+    </div>
+  </div>
+
+  <div class="home-actions">
+    <button class="btn btn-new" onclick="iniciarNuevoExpediente()">+ Nuevo expediente</button>
+    <button class="btn btn-recepcion" onclick="iniciarRecepcion()">📦 Recepción</button>
+    <button class="btn" onclick="cargarLista()">↻ Actualizar lista</button>
+  </div>
+
+  <div class="list-filter">
+    <button class="filter-pill on" data-filter="todos" onclick="filtrarLista('todos',this)">Todos</button>
+    <button class="filter-pill" data-filter="pendiente" onclick="filtrarLista('pendiente',this)">⏳ Pendientes</button>
+    <button class="filter-pill" data-filter="enviado" onclick="filtrarLista('enviado',this)">✓ Enviados</button>
+    <input type="text" class="filter-search" id="filter-search" placeholder="Buscar por nombre o teléfono..." oninput="renderLista()"/>
+  </div>
+
+  <div id="exp-list-container">
+    <div class="exp-loading">Cargando expedientes...</div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     PANEL RECEPCIÓN — Entrega de plantillas
+═════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-recepcion">
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Recepción de plantillas</div>
+      <div class="card-sub">El paciente confirma haber recibido sus plantillas</div>
+    </div>
+    <div class="card-badge" style="background:#FFF5E5;color:#A06820;border-color:#E0A458">📦 Entrega</div>
+  </div>
+
+  <div class="sdiv"><span>Datos del paciente</span></div>
+  <div class="form-grid cols2">
+    <div class="field">
+      <label>Nombre completo del paciente <span style="color:var(--red)">*</span></label>
+      <input id="rec-nombre" placeholder="Nombre del paciente que recibe"/>
+      <span class="err-msg">Campo obligatorio</span>
+    </div>
+    <div class="field">
+      <label>Teléfono WhatsApp <span style="color:var(--red)">*</span></label>
+      <input id="rec-telefono" placeholder="55 1234 5678" inputmode="numeric"/>
+      <span class="err-msg">Mínimo 10 dígitos</span>
+    </div>
+  </div>
+
+  <div class="sdiv"><span>Datos de la plantilla entregada</span></div>
+  <div class="form-grid cols3">
+    <div class="field">
+      <label>Horma <span style="color:var(--red)">*</span></label>
+      <select id="rec-horma">
+        <option value="">Seleccionar...</option>
+        <option value="Clásica">Clásica</option>
+        <option value="Estrecha">Estrecha</option>
+        <option value="3/4">3/4</option>
+        <option value="Deportiva">Deportiva</option>
+        <option value="Sandalia">Sandalia</option>
+        <option value="AT Clásica iOS">AT Clásica iOS</option>
+        <option value="AT Clásica Android">AT Clásica Android</option>
+        <option value="AT Estrecha iOS">AT Estrecha iOS</option>
+        <option value="AT Estrecha Android">AT Estrecha Android</option>
+      </select>
+      <span class="err-msg">Campo obligatorio</span>
+    </div>
+    <div class="field">
+      <label>Talla <span style="color:var(--red)">*</span></label>
+      <input id="rec-talla" placeholder="p. ej. 26"/>
+      <span class="err-msg">Campo obligatorio</span>
+    </div>
+    <div class="field">
+      <label>Densidad <span style="color:var(--red)">*</span></label>
+      <select id="rec-densidad">
+        <option value="">Seleccionar...</option>
+        <option value="Suave">Suave</option>
+        <option value="Intermedia">Intermedia</option>
+        <option value="Rigida">Rigida</option>
+        <option value="Deportiva">Deportiva</option>
+      </select>
+      <span class="err-msg">Campo obligatorio</span>
+    </div>
+  </div>
+
+  <div class="form-grid cols1">
+    <div class="field">
+      <label>Observaciones de entrega</label>
+      <textarea id="rec-obs" rows="3" placeholder="Notas adicionales (opcional)..."></textarea>
+    </div>
+  </div>
+
+  <div class="sig-section">
+    <div class="sig-label">Firma del paciente — Recepción de plantillas</div>
+    <input class="sig-name-input" id="sig-nombre-rec" placeholder="Escribir nombre completo..."/>
+    <div class="canvas-wrap">
+      <canvas id="canvas-rec" height="200"></canvas>
+      <div class="canvas-hint" id="hint-rec">Firmar aquí con el dedo o mouse</div>
+    </div>
+    <div class="sig-actions">
+      <button class="btn btn-danger" onclick="clearCanvas('canvas-rec','hint-rec')">✕ Limpiar</button>
+      <span>Toca o arrastra para firmar</span>
+    </div>
+  </div>
+
+  <div id="rec-status-wrap" style="display:none;margin-top:14px">
+    <div class="drive-status pending" id="rec-status-msg">⏳ Procesando…</div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn" onclick="volverAHome()">← Cancelar</button>
+    <button class="btn btn-primary" id="btn-guardar-recepcion" onclick="guardarRecepcion()">💾 Guardar recepción</button>
+  </div>
+
+  <button class="btn-download" onclick="descargarPDFRecepcionLocal()" style="margin-top:14px">
+    ⬇ Descargar PDF en local
+  </button>
+</div>
+</div>
+
+<!-- PROGRESS (oculto en home) -->
+<div class="progress-wrap" id="progress-wrap" style="display:none">
+  <div class="progress-bar-track"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+  <div class="steps-row">
+    <button class="step-tab active" onclick="goTo(0)" id="step0"><div class="step-icon">1</div>Datos</button>
+    <button class="step-tab" onclick="goTo(1)" id="step1"><div class="step-icon">2</div>Consentimiento</button>
+    <button class="step-tab" onclick="goTo(2)" id="step2"><div class="step-icon">3</div>Instrucciones</button>
+    <button class="step-tab" onclick="goTo(4)" id="step4"><div class="step-icon">4</div>Ticket</button>
+    <button class="step-tab" onclick="goTo(5)" id="step5"><div class="step-icon">✓</div>Finalizar</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     PANEL 0 — DATOS DEL CLIENTE
+═════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel0">
+<div class="card">
+  <div class="card-header">
+    <div><div class="card-title">Datos del cliente</div><div class="card-sub">Registro clínico y evaluación inicial</div></div>
+    <div class="card-badge">Sección 1 de 4</div>
+  </div>
+  <div class="form-grid cols2">
+    <div class="field"><label>Especialista <span style="color:var(--red)">*</span></label><input id="especialista" placeholder="Nombre del especialista"/><span class="err-msg">Campo obligatorio</span></div>
+    <div class="field"><label>Fecha de consulta <span style="color:var(--red)">*</span></label><input id="fecha" type="date"/><span class="err-msg">Campo obligatorio</span></div>
+  </div>
+  <div class="sdiv"><span>Información personal</span></div>
+  <div class="form-grid cols2">
+    <div class="field"><label>Nombre completo <span style="color:var(--red)">*</span></label><input id="nombre" placeholder="Nombre del cliente"/><span class="err-msg">Campo obligatorio</span></div>
+    <div class="field"><label>Sexo <span style="color:var(--red)">*</span></label><select id="sexo"><option value="">Seleccionar...</option><option value="Masculino">Masculino</option><option value="Femenino">Femenino</option></select><span class="err-msg">Campo obligatorio</span></div>
+  </div>
+  <div class="form-grid cols2">
+    <div class="field"><label>Edad <span style="color:var(--red)">*</span></label><input id="edad" type="number" placeholder="Años" min="1" max="120"/><span class="err-msg">Campo obligatorio</span></div>
+    <div class="field"><label>Teléfono WhatsApp <span style="color:var(--red)">*</span></label><input id="tel" placeholder="55 1234 5678" inputmode="numeric"/><span class="err-msg">Campo obligatorio (mínimo 10 dígitos)</span></div>
+  </div>
+  <div class="form-grid cols2">
+    <div class="field"><label>Ocupación <span style="color:var(--red)">*</span></label><input id="ocup" placeholder="Ocupación"/><span class="err-msg">Campo obligatorio</span></div>
+    <div class="field"><label>Correo electrónico <span style="color:var(--red)">*</span></label><input id="email" type="email" placeholder="ejemplo@correo.com" inputmode="email"/><span class="err-msg">Ingresa un correo válido</span></div>
+  </div>
+  <div class="form-grid cols3">
+    <div class="field"><label>Actividad física</label><input id="actfis" placeholder="p. ej. caminar"/></div>
+    <div class="field"><label>Estatura</label><input id="estatura" placeholder="1.70 m"/></div>
+    <div class="field"><label>Peso</label><input id="peso" placeholder="70 kg"/></div>
+  </div>
+  <div class="form-grid cols1"><div class="field"><label>¿Cómo se enteró de nosotros?</label><input id="enterado" placeholder="Redes sociales, recomendación, punto de venta..."/></div></div>
+
+  <div class="sdiv"><span>Antecedentes clínicos</span></div>
+  <div class="form-grid cols1">
+    <div class="field"><label>Antecedentes personales patológicos</label><input id="antecedentes" placeholder="p. ej. diabetes, hipertensión, artritis..."/></div>
+  </div>
+  <div class="form-grid cols1">
+    <div class="field"><label>Cirugías previas</label><input id="cirugias" placeholder="p. ej. cirugía de juanete en pie derecho (2020)"/></div>
+  </div>
+  <div class="form-grid cols2">
+    <div class="field"><label>¿Lesiones previas? <span style="color:var(--red)">*</span></label>
+      <select id="fracturas-bool" onchange="toggleFracturas()">
+        <option value="">Seleccionar...</option>
+        <option value="No">No</option>
+        <option value="Sí">Sí</option>
+      </select>
+      <span class="err-msg">Campo obligatorio</span>
+    </div>
+    <div class="field" id="fracturas-detalle-wrap" style="display:none">
+      <label>Detalle de lesiones</label>
+      <input id="fracturas-detalle" placeholder="Tipo, zona, año, lado..."/>
+    </div>
+  </div>
+  <div class="form-grid cols1">
+    <div class="field"><label>Tipo de marcha (si la observan)</label><input id="pisada" placeholder="p. ej. pronadora, supinadora, neutra..."/></div>
+  </div>
+
+  <div class="sdiv"><span>Motivo de visita</span></div>
+  <div class="checks-grid" id="motivos">
+    <label class="check-item"><input type="checkbox" value="Uso previo de plantillas"><span>Uso previo de plantillas</span></label>
+    <label class="check-item"><input type="checkbox" value="Fascitis plantar"><span>Fascitis plantar</span></label>
+    <label class="check-item"><input type="checkbox" value="Pie plano"><span>Pie plano</span></label>
+    <label class="check-item"><input type="checkbox" value="Juanetes"><span>Juanetes</span></label>
+    <label class="check-item"><input type="checkbox" value="Asimetría"><span>Asimetría</span></label>
+    <label class="check-item"><input type="checkbox" value="Pie cavo"><span>Pie cavo</span></label>
+  </div>
+  <div class="form-grid cols1" style="margin-top:12px"><div class="field"><label>Otro motivo</label><input id="otro-motivo" placeholder="Especificar si aplica..."/></div></div>
+
+  <div class="sdiv"><span>Zonas de dolor</span></div>
+  <div class="dolor-grid">
+    <div class="dolor-card"><span class="dolor-name">Rodilla</span><div class="side-btns"><button class="side-btn" onclick="toggleDolor(this,'Rodilla izq')">Izq</button><button class="side-btn" onclick="toggleDolor(this,'Rodilla der')">Der</button></div></div>
+    <div class="dolor-card"><span class="dolor-name">Cadera</span><div class="side-btns"><button class="side-btn" onclick="toggleDolor(this,'Cadera izq')">Izq</button><button class="side-btn" onclick="toggleDolor(this,'Cadera der')">Der</button></div></div>
+    <div class="dolor-card"><span class="dolor-name">Espalda</span><div class="side-btns"><button class="side-btn" onclick="toggleDolor(this,'Espalda izq')">Izq</button><button class="side-btn" onclick="toggleDolor(this,'Espalda der')">Der</button></div></div>
+    <div class="dolor-card"><span class="dolor-name">Pies</span><div class="side-btns"><button class="side-btn" onclick="toggleDolor(this,'Pies izq')">Izq</button><button class="side-btn" onclick="toggleDolor(this,'Pies der')">Der</button></div></div>
+    <div class="dolor-card"><span class="dolor-name">Tobillos</span><div class="side-btns"><button class="side-btn" onclick="toggleDolor(this,'Tobillos izq')">Izq</button><button class="side-btn" onclick="toggleDolor(this,'Tobillos der')">Der</button></div></div>
+  </div>
+  <div class="form-grid cols1" style="margin-top:12px">
+    <div class="field"><label>Otras zonas de dolor / detalle</label><input id="otro-dolor" placeholder="Especificar otras zonas o detalles del dolor..."/></div>
+  </div>
+
+  <div class="sdiv"><span>Valoración clínica</span></div>
+  <div class="valoracion-grid" id="valoracion-grupo">
+    <div class="val-card">
+      <span class="val-name">Rodillas</span>
+      <div class="val-row">
+        <div class="val-btns" data-categoria="rodillas">
+          <button class="val-btn" onclick="setValoracion(this,'rodillas','Varo')">Varo</button>
+          <button class="val-btn" onclick="setValoracion(this,'rodillas','Valgo')">Valgo</button>
+          <button class="val-btn" onclick="setValoracion(this,'rodillas','Neutro')">Neutro</button>
+        </div>
+        <div class="lat-btns" data-categoria="rodillas" style="display:none">
+          <button class="lat-btn" onclick="setLateralidad(this,'rodillas','Izq')">Izq</button>
+          <button class="lat-btn" onclick="setLateralidad(this,'rodillas','Der')">Der</button>
+          <button class="lat-btn" onclick="setLateralidad(this,'rodillas','Bilateral')">Bilateral</button>
+        </div>
+      </div>
+    </div>
+    <div class="val-card">
+      <span class="val-name">Retropié</span>
+      <div class="val-row">
+        <div class="val-btns" data-categoria="retropie">
+          <button class="val-btn" onclick="setValoracion(this,'retropie','Varo')">Varo</button>
+          <button class="val-btn" onclick="setValoracion(this,'retropie','Valgo')">Valgo</button>
+          <button class="val-btn" onclick="setValoracion(this,'retropie','Neutro')">Neutro</button>
+        </div>
+        <div class="lat-btns" data-categoria="retropie" style="display:none">
+          <button class="lat-btn" onclick="setLateralidad(this,'retropie','Izq')">Izq</button>
+          <button class="lat-btn" onclick="setLateralidad(this,'retropie','Der')">Der</button>
+          <button class="lat-btn" onclick="setLateralidad(this,'retropie','Bilateral')">Bilateral</button>
+        </div>
+      </div>
+    </div>
+    <div class="val-card">
+      <span class="val-name">Pisada</span>
+      <div class="val-row">
+        <div class="val-btns" data-categoria="pisada-val">
+          <button class="val-btn" onclick="setValoracion(this,'pisada-val','Pronación')">Pronación</button>
+          <button class="val-btn" onclick="setValoracion(this,'pisada-val','Supinación')">Supinación</button>
+          <button class="val-btn" onclick="setValoracion(this,'pisada-val','Neutro')">Neutro</button>
+        </div>
+        <div class="lat-btns" data-categoria="pisada-val" style="display:none">
+          <button class="lat-btn" onclick="setLateralidad(this,'pisada-val','Izq')">Izq</button>
+          <button class="lat-btn" onclick="setLateralidad(this,'pisada-val','Der')">Der</button>
+          <button class="lat-btn" onclick="setLateralidad(this,'pisada-val','Bilateral')">Bilateral</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="form-grid cols1" style="margin-top:12px">
+    <div class="field"><label>Otros hallazgos clínicos</label><input id="otro-valoracion" placeholder="Especificar otros hallazgos relevantes..."/></div>
+  </div>
+
+  <div class="sdiv"><span>Datos de plantilla</span></div>
+  <div class="form-grid cols3">
+    <div class="field"><label>Tipo de calzado <span style="color:var(--red)">*</span></label><input id="tipo-calzado" placeholder="p. ej. tenis"/><span class="err-msg">Campo obligatorio</span></div>
+    <div class="field"><label>Número de plantilla <span style="color:var(--red)">*</span></label><input id="num-plantilla" placeholder="p. ej. 26"/><span class="err-msg">Campo obligatorio</span></div>
+    <div class="field"><label>Horma <span style="color:var(--red)">*</span></label>
+      <select id="horma">
+        <option value="">Seleccionar...</option>
+        <option value="Clásica">Clásica</option>
+        <option value="Estrecha">Estrecha</option>
+        <option value="3/4">3/4</option>
+        <option value="Deportiva">Deportiva</option>
+        <option value="Sandalia">Sandalia</option>
+        <option value="AT Clásica iOS">AT Clásica iOS</option>
+        <option value="AT Clásica Android">AT Clásica Android</option>
+        <option value="AT Estrecha iOS">AT Estrecha iOS</option>
+        <option value="AT Estrecha Android">AT Estrecha Android</option>
+      </select>
+      <span class="err-msg">Campo obligatorio</span>
+    </div>
+  </div>
+  <div class="form-grid cols1" style="margin-top:8px">
+    <div class="field"><label>Tipo de orden <span style="color:var(--red)">*</span></label>
+      <div class="orden-grid" id="orden-grid">
+        <button type="button" class="orden-btn orden-1era"      data-val="1ERA ORDEN"         onclick="setOrden(this)">1ERA ORDEN</button>
+        <button type="button" class="orden-btn orden-2da"       data-val="2DA VISITA"          onclick="setOrden(this)">2DA VISITA</button>
+        <button type="button" class="orden-btn orden-promo"     data-val="PROMO"               onclick="setOrden(this)">PROMO</button>
+        <button type="button" class="orden-btn orden-garantia"  data-val="GARANTIA"            onclick="setOrden(this)">GARANTIA</button>
+        <button type="button" class="orden-btn orden-ascenso"   data-val="ASCENSO PLAN"        onclick="setOrden(this)">ASCENSO PLAN</button>
+        <button type="button" class="orden-btn orden-segui"     data-val="SEGUIMIENTO"         onclick="setOrden(this)">SEGUIMIENTO</button>
+        <button type="button" class="orden-btn orden-cortesia"  data-val="CORTESIA"            onclick="setOrden(this)">CORTESIA</button>
+        <button type="button" class="orden-btn orden-plan1"     data-val="PLAN ORTESICO 1A ORDEN" onclick="setOrden(this)">PLAN ORTESICO 1A ORDEN</button>
+        <button type="button" class="orden-btn orden-plan2"     data-val="PLAN ORTESICO 2A ORDEN" onclick="setOrden(this)">PLAN ORTESICO 2A ORDEN</button>
+      </div>
+      <input type="hidden" id="orden-tipo" value=""/>
+      <span class="err-msg">Selecciona un tipo de orden</span>
+    </div>
+  </div>
+
+  <div class="form-grid cols1" style="margin-top:8px">
+    <div class="field"><label>Densidad <span style="color:var(--red)">*</span></label>
+      <select id="densidad">
+        <option value="">Seleccionar...</option>
+        <option value="Suave">Suave</option>
+        <option value="Intermedia">Intermedia</option>
+        <option value="Rigida">Rigida</option>
+        <option value="Deportiva">Deportiva</option>
+      </select>
+      <span class="err-msg">Campo obligatorio</span>
+    </div>
+  </div>
+
+  <div class="sdiv"><span>Observaciones generales</span></div>
+  <div class="form-grid cols1">
+    <div class="field"><label>Notas adicionales del especialista</label>
+      <textarea id="observaciones" rows="4" placeholder="Anotar cualquier información relevante que no se haya capturado en los campos anteriores..."></textarea>
+    </div>
+  </div>
+  <div class="nav-row"><button class="btn" onclick="volverAHome()">← Volver a lista</button><button class="btn btn-primary" onclick="next()">Siguiente →</button></div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     PANEL 1 — CONSENTIMIENTO
+═════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel1">
+<div class="card">
+  <div class="card-header">
+    <div><div class="card-title">Consentimiento informado</div><div class="card-sub">SIDHE S.A.S. — Ortesis plantares personalizadas</div></div>
+    <div class="card-badge">Sección 2 de 3</div>
+  </div>
+  <div class="doc-scroll"><div class="doc-text">
+    <p>Yo, en forma voluntaria, y en pleno uso de mis funciones mentales y de mis derechos, consiento SIDHE S.A.S., me realice la toma de estudios y me prescriba una ortesis plantar (plantillas) a medida y personalizada, para tener una herramienta más que me aporte beneficio aunado al motivo principal por el cual acudí a consulta, de forma voluntaria.</p>
+    <p>Manifiesto que:</p>
+    <p><strong>-Primero.-</strong> Entiendo que, si no informo adecuadamente al especialista de mis antecedentes y con todos los datos necesarios para un buen diagnóstico clínico, se puede ocasionar confusión en el diagnóstico o error en la selección del tratamiento que busca mi bienestar.</p>
+    <p><strong>-Segundo.-</strong> Este tratamiento ortésico que se va a pautar consiste en una ortesis plantar (plantilla). Se me ha explicado y entiendo que, al igual que en otras especialidades médicas, la práctica de la podología no es una ciencia exacta, debiendo el especialista colocar todo su conocimiento y su pericia en buscar los mejores resultados con el objetivo de modificar o normalizar los aspectos funcionales del sistema musculoesquelético. Por lo tanto, al saber que las plantillas son una herramienta más, el tratamiento ortésico que voy a llevar, puede no llegar a alcanzar totalmente los resultados esperados. Tampoco evita que en un futuro haya que realizar pequeños ajustes.</p>
+    <p><strong>-Tercero.-</strong> Entiendo también que, como en todos los tratamientos, se pueden presentar complicaciones que podrían requerir tratamientos adicionales además de solicitar pruebas complementarias como radiografías, ecografías, TAC, resonancia, etc.; esto tendrá que ser visto con un médico especialista.</p>
+    <p><strong>-Cuarto.-</strong> El tratamiento ortésico se realiza personalizado al pie de cada paciente, haciéndose a medida, y de acuerdo a la patología que presenta. En función de ello, entiendo que en ningún momento se me devolverá el importe pagado por las ortesis realizadas, así mismo entiendo que el calzado debe adaptarse a la plantilla y ésta al pie, por lo que debo utilizar un calzado adecuado que puede llevar a cumplir el objetivo esperado con el tratamiento.</p>
+    <p><strong>-Quinto.-</strong> Estoy consciente que para hacer válida mi garantía (60 días), tengo que hacer el uso correcto de las plantillas donde existe un periodo de adaptación de 4 semanas, en el cual, es de uso progresivo y existe la posibilidad que tenga molestias, o incomodidades nuevas durante este periodo.</p>
+    <p><strong>-Sexto.-</strong> Estoy consciente que la garantía de las plantillas empezará 5 días después de que las plantillas se encuentren en sucursal (fecha abajo mencionada) y sólo se hará válida con un máximo de 3 veces en donde se adquirió el producto, dentro de un horario de lunes a viernes de 11am a 7pm.</p>
+    <p><strong>-Séptimo.-</strong> Todo reclamo, queja o petición respecto a las plantillas y su comercialización, estoy consciente que debo hacerlo directamente a la Compañía SIDHE a nivel Colombia, en cualquiera de las sucursales. Sede principal Carrera 48 No. 106 A 24, Bogotá; teléfono: 601 744 3792; correo electrónico: comercialint@sidhegroup.com; y no a D'porte – Prochampions, lugar en donde las he adquirido.</p>
+    <p>Con todo lo expuesto anteriormente, doy mi conformidad:</p>
+  </div></div>
+  <div class="form-grid cols3">
+    <div class="field"><label>Talla <span style="color:var(--red)">*</span></label><input id="talla" placeholder="p. ej. 26"/><span class="err-msg">Campo obligatorio</span></div>
+    <div class="field"><label>Tipo de calzado <span style="color:var(--red)">*</span></label><input id="calzado-cons" placeholder="p. ej. tenis"/><span class="err-msg">Campo obligatorio</span></div>
+    <div class="field"><label>Día de entrega estimado <span style="color:var(--red)">*</span></label><input id="entrega" type="date"/><span class="err-msg">Campo obligatorio</span></div>
+  </div>
+  <div class="sig-section">
+    <div class="sig-label">Firma del cliente — Consentimiento informado</div>
+    <input class="sig-name-input" id="sig-nombre-cons" placeholder="Escribir nombre completo..."/>
+    <div class="canvas-wrap"><canvas id="canvas-cons" height="200"></canvas><div class="canvas-hint" id="hint-cons">Firmar aquí con el dedo o mouse</div></div>
+    <div class="sig-actions"><button class="btn btn-danger" onclick="clearCanvas('canvas-cons','hint-cons')">✕ Limpiar</button><span>Toca o arrastra para firmar</span></div>
+  </div>
+  <div class="nav-row"><button class="btn" onclick="prev()">← Anterior</button><button class="btn btn-primary" onclick="next()">Siguiente →</button></div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     PANEL 2 — INSTRUCCIONES
+═════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel2">
+<div class="card">
+  <div class="card-header">
+    <div><div class="card-title">Instrucciones de uso y cuidado</div><div class="card-sub">El cliente confirma haber leído y comprendido las instrucciones</div></div>
+    <div class="card-badge">Sección 3 de 3</div>
+  </div>
+  <div class="doc-scroll"><div class="doc-text">
+    <p>• Usar las plantillas de manera paulatina. Conforme el cuerpo se vaya adaptando, incrementar el tiempo de uso poco a poco (puede empezar por 2 o 3 horas), hasta que, conforme a su avance, se puedan usar todo el día.</p>
+    <p>• Es normal sentir incomodidad o ligeros dolores musculoesqueléticos al principio. Conforme a su adaptación las molestias deben de ir desapareciendo.</p>
+    <p>• El periodo de adaptación va de 3 a 4 semanas, en personas muy sensibles puede durar hasta 6 semanas.</p>
+    <p>• Colocar las plantillas en el calzado acomodando primero la punta. Asegurar que las plantillas no se muevan o se arruguen.</p>
+    <p>• Limpiar las plantillas con una esponja y un poco de jabón.</p>
+    <p>• No exponer las plantillas a flamas, disolventes o productos agresivos que puedan dañarlas.</p>
+    <p>• Evitar usar las plantillas con los pies descalzos.</p>
+    <p>• Usar las plantillas en calzado donde te haga sentir cómodo.<br>Tips: No usar en suelas desgastadas. Quitar la plantilla de fábrica que viene en el calzado. No usar tacones mayores de 2.5 cm en hombres y 4 cm en mujeres. No usar calzado con horma excesivamente estrecha.</p>
+    <p><strong>Precauciones</strong></p>
+    <p>• No abuse de las plantillas durante la fase inicial de uso. Esto puede causar irritación de la piel y ampollas.</p>
+    <p>• Tenga en cuenta que, si cambia de zapatos, es posible que las plantillas no le queden bien, ya que las hormas de cada calzado son diferentes y suelen variar.</p>
+    <p>• La adaptación de su uso debe hacerse progresivamente y de preferencia no realizar deportes o caminatas fuertes sin antes haber completado su adaptación.</p>
+    <p style="margin-top:1rem">Yo ______________________________________________ he leído cada uno de los puntos sobre los usos y cuidados de las plantillas y estoy á que para aplicar la garantía tengo que hacer uso correcto de las plantillas, tal como lo indican en párrafos anteriores.</p>
+  </div></div>
+  <div class="sig-section">
+    <div class="sig-label">Firma del cliente — Instrucciones de uso</div>
+    <input class="sig-name-input" id="sig-nombre-inst" placeholder="Escribir nombre completo..."/>
+    <div class="canvas-wrap"><canvas id="canvas-inst" height="200"></canvas><div class="canvas-hint" id="hint-inst">Firmar aquí con el dedo o mouse</div></div>
+    <div class="sig-actions"><button class="btn btn-danger" onclick="clearCanvas('canvas-inst','hint-inst')">✕ Limpiar</button><span>Toca o arrastra para firmar</span></div>
+  </div>
+  <div class="nav-row"><button class="btn" onclick="prev()">← Anterior</button><button class="btn btn-primary" onclick="next()">Siguiente →</button></div>
+</div>
+</div>
+
+<!-- (Panel 3 — Aviso de privacidad de Liverpool: eliminado) -->
+
+<!-- ════════════════════════════════════════════════════════════
+     PANEL 4 — FOTO DE TICKET
+═════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel4">
+<div class="card">
+  <h2 style="font-family:'DM Serif Display',serif;color:var(--accent);font-weight:400;font-size:21px">Ticket de compra</h2>
+  <p style="font-size:13px;color:var(--text3);margin-top:4px;margin-bottom:1rem">Toma una foto del ticket o, si fue digital, captura el código. Si el cliente no lo tiene en este momento, puedes guardar el expediente como pendiente.</p>
+
+  <!-- Tabs Foto / Código -->
+  <div class="ticket-tabs">
+    <button type="button" class="ticket-tab active" id="tab-foto" onclick="switchTicketTab('foto')">📷 Foto del ticket</button>
+    <button type="button" class="ticket-tab" id="tab-codigo" onclick="switchTicketTab('codigo')">🔢 Código (ticket digital)</button>
+  </div>
+
+  <!-- TAB FOTO -->
+  <div class="ticket-pane" id="pane-foto">
+    <div class="ticket-zone" id="ticket-zone">
+      <div id="ticket-empty">
+        <div class="ticket-icon">📷</div>
+        <p class="ticket-hint">No se ha capturado ninguna foto</p>
+        <label for="ticket-input" class="btn btn-primary ticket-btn">📸 Tomar / elegir foto</label>
+        <input id="ticket-input" type="file" accept="image/*" capture="environment" style="display:none" onchange="onTicketSelected(event)"/>
+      </div>
+      <div id="ticket-preview-wrap" style="display:none">
+        <img id="ticket-preview" alt="Ticket" />
+        <div class="ticket-actions">
+          <label for="ticket-input-2" class="btn">🔄 Retomar foto</label>
+          <input id="ticket-input-2" type="file" accept="image/*" capture="environment" style="display:none" onchange="onTicketSelected(event)"/>
+          <button class="btn btn-danger" onclick="removeTicket()">✕ Quitar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB CÓDIGO -->
+  <div class="ticket-pane" id="pane-codigo" style="display:none">
+    <div class="ticket-zone" style="min-height:200px">
+      <div style="width:100%;max-width:480px">
+        <label style="font-size:13px;color:var(--text3);display:block;margin-bottom:8px;text-align:left">Código del ticket digital</label>
+        <input id="ticket-codigo" placeholder="Ej: 4587-2389-1106" style="width:100%;font-size:18px;letter-spacing:1px;text-align:center;padding:14px;border:1px solid var(--border);border-radius:var(--radius);font-family:'DM Sans',sans-serif;background:white"/>
+        <p style="font-size:12px;margin-top:10px;text-align:center;color:var(--text3)">
+          Tal como aparece en el comprobante digital del cliente.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:var(--radius);padding:12px 14px;margin-top:14px;display:flex;align-items:flex-start;gap:10px">
+    <span style="font-size:18px">⏳</span>
+    <div style="font-size:12.5px;color:var(--amber);line-height:1.5">
+      <strong>¿El cliente no tiene el ticket aún?</strong> Puedes guardar este expediente como <em>pendiente</em> en el siguiente paso. Cuando vuelva con el ticket, lo encontrarás en tu lista para completarlo y enviarlo por WhatsApp.
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn" onclick="prev()">← Anterior</button>
+    <button class="btn btn-primary" onclick="goTo(5);buildSummary();">Ver resumen →</button>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     PANEL 5 — FINALIZAR
+═════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel5">
+<div class="card">
+  <div class="summary-header">
+    <div class="check-circle">✓</div>
+    <h2>Expediente completado</h2>
+    <p id="summary-subtitle">Documentos firmados — listo para guardar y enviar.</p>
+  </div>
+  <div id="summary-content"></div>
+
+  <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border)" id="finalizar-acciones">
+
+    <!-- CASO A: HAY TICKET (foto o código) -->
+    <div id="acciones-con-ticket" style="display:none">
+      <button class="btn-finalizar" id="btn-guardar-enviar" onclick="guardarYEnviar()">
+        💾 Guardar y enviar por WhatsApp
+      </button>
+      <p style="font-size:12px;margin-top:8px;text-align:center;color:var(--text3)">
+        Se guardará en Drive y se enviará automáticamente al WhatsApp del cliente.
+      </p>
+      <button class="btn-download" onclick="descargarPDFLocal()" style="margin-top:14px">
+        ⬇ Descargar PDF en local
+      </button>
+    </div>
+
+    <!-- CASO B: NO HAY TICKET -->
+    <div id="acciones-sin-ticket" style="display:none">
+      <div style="background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;text-align:center;color:var(--amber);font-size:13px">
+        ⚠ No se capturó ticket. El expediente se guardará como <strong>pendiente</strong>.
+      </div>
+      <button class="btn-finalizar btn-pendiente" id="btn-guardar-pendiente" onclick="guardarPendiente()">
+        ⏳ Guardar como pendiente
+      </button>
+      <p style="font-size:12px;margin-top:8px;text-align:center;color:var(--text3)">
+        Cuando el cliente regrese con el ticket, podrás completarlo desde tu lista de expedientes.
+      </p>
+      <button class="btn-download" onclick="descargarPDFLocal()" style="margin-top:14px">
+        ⬇ Descargar PDF en local
+      </button>
+    </div>
+
+    <!-- ESTADOS -->
+    <div id="status-wrap" style="display:none;margin-top:14px">
+      <div class="drive-status pending" id="status-msg">⏳ Procesando…</div>
+    </div>
+
+  </div>
+
+  <div class="nav-row" id="nav-resumen">
+    <button class="btn" id="btn-prev-resumen" onclick="prev()">← Anterior</button>
+    <button class="btn btn-primary" id="btn-volver-home" onclick="volverAHome()" style="display:none">← Volver a lista</button>
+  </div>
+</div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  CONFIGURACIÓN
+// ═══════════════════════════════════════════════════════════════
+var APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzfS8OA_V7aNEl-9iG20ChYSVfBT4iFqGlrC5sFrTxSUxj-LOs2jSr9ruRtobodx2jx/exec";
+
+// ═══════════════════════════════════════════════════════════════
+//  ESTADO GLOBAL
+// ═══════════════════════════════════════════════════════════════
+var currentStep = 0;
+var dolorSelected = [];
+var valoracionSelected = {};
+var sucursalActual = "";
+var especialistaActual = "";
+var ticketImageData = null;
+var pdfDriveUrl = "";
+var listaExpedientes = [];
+var filtroActual = "todos";
+var modoEdicion = null;       // null | "completar_ticket"
+var expedienteEditandoId = null;
+/* ═══ PARCHE 1 ═══ Variable para guardar las firmas capturadas */
+var firmasCapturadas = {};
+
+// ═══════════════════════════════════════════════════════════════
+//  FECHA
+// ═══════════════════════════════════════════════════════════════
+var today = new Date();
+var dd    = String(today.getDate()).padStart(2,'0');
+var mm    = String(today.getMonth()+1).padStart(2,'0');
+var yyyy  = today.getFullYear();
+var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+document.getElementById('fecha-display').textContent = dd + ' ' + meses[today.getMonth()] + ' ' + yyyy;
+
+function setDefaultFecha() {
+  document.getElementById('fecha').value = yyyy + '-' + mm + '-' + dd;
+}
+setDefaultFecha();
+
+function calcularFechaEntrega() {
+  var f = document.getElementById('fecha').value;
+  var base = f ? new Date(f + 'T12:00:00') : new Date();
+  base.setDate(base.getDate() + 21);
+  var dd2 = String(base.getDate()).padStart(2,'0');
+  var mm2 = String(base.getMonth()+1).padStart(2,'0');
+  document.getElementById('entrega').value = base.getFullYear() + '-' + mm2 + '-' + dd2;
+}
+calcularFechaEntrega();
+document.getElementById('fecha').addEventListener('change', calcularFechaEntrega);
+
+// ═══════════════════════════════════════════════════════════════
+//  LOCAL STORAGE - especialista persistente
+// ═══════════════════════════════════════════════════════════════
+function loadEspecialistaFromStorage() {
+  try {
+    var saved = localStorage.getItem('sidhe_especialista');
+    if (saved) {
+      especialistaActual = saved;
+      document.getElementById('input-especialista-modal').value = saved;
+    }
+    var savedSuc = localStorage.getItem('sidhe_sucursal');
+    if (savedSuc) {
+      document.getElementById('select-sucursal').value = savedSuc;
+    }
+  } catch(e) {}
+}
+loadEspecialistaFromStorage();
+
+function saveEspecialistaToStorage() {
+  try {
+    localStorage.setItem('sidhe_especialista', especialistaActual);
+    localStorage.setItem('sidhe_sucursal', sucursalActual);
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MODAL SUCURSAL + ESPECIALISTA
+// ═══════════════════════════════════════════════════════════════
+function setSucursal() {
+  var espInput = document.getElementById('input-especialista-modal').value.trim();
+  var sel = document.getElementById('select-sucursal').value;
+  if (!espInput) { showToast('⚠ Escribe tu nombre como especialista'); return; }
+  if (!sel)      { showToast('⚠ Selecciona una sucursal');             return; }
+  especialistaActual = espInput;
+  sucursalActual     = sel;
+  document.getElementById('sucursal-label').textContent = sel;
+  document.getElementById('home-sucursal-label').textContent     = sel;
+  document.getElementById('home-especialista-label').textContent = espInput;
+  document.getElementById('home-spec-chip').textContent          = espInput;
+  document.getElementById('modal-sucursal').classList.remove('open');
+  saveEspecialistaToStorage();
+  cargarLista();
+}
+
+function cambiarEspecialista() {
+  document.getElementById('modal-sucursal').classList.add('open');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════════
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  HOME / LISTA DE EXPEDIENTES
+// ═══════════════════════════════════════════════════════════════
+async function cargarLista() {
+  if (!sucursalActual) return;
+  var cont = document.getElementById('exp-list-container');
+  cont.innerHTML = '<div class="exp-loading">Cargando expedientes...</div>';
+  try {
+    var url = APPS_SCRIPT_URL + '?action=list&sucursal=' + encodeURIComponent(sucursalActual);
+    var res = await fetch(url);
+    var data = await res.json();
+    if (data.ok) {
+      listaExpedientes = data.expedientes || [];
+      renderLista();
+    } else {
+      throw new Error(data.error || 'Error');
+    }
+  } catch(err) {
+    cont.innerHTML = '<div class="exp-empty"><div class="exp-empty-icon">⚠</div>No se pudo cargar la lista.<br><small>' + err.message + '</small><br><br><button class="btn" onclick="cargarLista()">Reintentar</button></div>';
+  }
+}
+
+function filtrarLista(filtro, btn) {
+  filtroActual = filtro;
+  document.querySelectorAll('.filter-pill').forEach(function(b){ b.classList.remove('on'); });
+  if (btn) btn.classList.add('on');
+  renderLista();
+}
+
+function renderLista() {
+  var cont = document.getElementById('exp-list-container');
+  var search = (document.getElementById('filter-search').value || '').toLowerCase().trim();
+  var arr = listaExpedientes.filter(function(e){
+    if (filtroActual !== 'todos' && e.estado !== filtroActual) return false;
+    if (search) {
+      var hay = ((e.nombre||'') + ' ' + (e.telefono||'')).toLowerCase();
+      if (hay.indexOf(search) === -1) return false;
+    }
+    return true;
+  });
+
+  if (arr.length === 0) {
+    cont.innerHTML = '<div class="exp-empty"><div class="exp-empty-icon">📋</div>' +
+      (listaExpedientes.length === 0 ? 'Aún no hay expedientes en esta sucursal.<br>Crea el primero con el botón "+ Nuevo expediente"' : 'No hay resultados con este filtro.') +
+      '</div>';
+    return;
+  }
+
+  var html = '<div class="exp-list">';
+  arr.forEach(function(e){
+    var estadoLabel = e.estado === 'pendiente' ? '⏳ Pendiente' :
+                      e.estado === 'enviado'   ? '✓ Enviado' :
+                      e.estado === 'error'     ? '⚠ Error' : e.estado;
+    var fechaCorta = (e.fecha || '').split('T')[0] || '—';
+
+    html += '<div class="exp-row">';
+    html += '<div class="exp-info">';
+    html += '<div class="exp-name">' + escapeHtml(e.nombre || 'Sin nombre') + '</div>';
+    html += '<div class="exp-meta">';
+    html += '<span>📅 ' + fechaCorta + '</span>';
+    if (e.telefono) html += '<span>📱 ' + escapeHtml(e.telefono) + '</span>';
+    if (e.especialista) html += '<span>👤 ' + escapeHtml(e.especialista) + '</span>';
+    html += '</div></div>';
+    html += '<span class="exp-status ' + e.estado + '">' + estadoLabel + '</span>';
+
+    // ⬇ CAMBIO: cualquier especialista de la sucursal puede completar el ticket
+    html += '<div class="exp-actions-row">';
+    if (e.estado === 'pendiente') {
+      html += '<button class="exp-btn-sm primary" onclick="completarTicket(\'' + e.id + '\')">📷 Completar ticket</button>';
+    }
+    if (e.url_pdf) {
+      html += '<button class="exp-btn-sm" onclick="window.open(\'' + e.url_pdf + '\',\'_blank\')">📄 Ver PDF</button>';
+    }
+    html += '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  cont.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return String(s||'').replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+function iniciarNuevoExpediente() {
+  modoEdicion = null;
+  expedienteEditandoId = null;
+  resetFormulario();
+  document.getElementById('especialista').value = especialistaActual;
+  showFlujo();
+  goTo(0);
+}
+
+function volverAHome() {
+  hideFlujo();
+  document.getElementById('panel-recepcion').classList.remove('active');
+  document.getElementById('panel-home').classList.add('active');
+  cargarLista();
+}
+
+function showFlujo() {
+  document.getElementById('panel-home').classList.remove('active');
+  document.getElementById('panel-recepcion').classList.remove('active');
+  document.getElementById('progress-wrap').style.display = '';
+}
+
+function hideFlujo() {
+  for (var i=0;i<6;i++) {
+    document.getElementById('panel'+i).classList.remove('active');
+  }
+  document.getElementById('progress-wrap').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RECEPCIÓN — Entrega de plantillas
+// ═══════════════════════════════════════════════════════════════
+function iniciarRecepcion() {
+  // Limpiar campos
+  ['rec-nombre','rec-telefono','rec-horma','rec-talla','rec-densidad','rec-obs','sig-nombre-rec'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  var c = document.getElementById('canvas-rec');
+  if (c) c.getContext('2d').clearRect(0,0,c.width,c.height);
+  var h = document.getElementById('hint-rec');
+  if (h) h.style.opacity = '1';
+  /* ═══ PARCHE EXTRA ═══ También limpiar la firma capturada de recepción */
+  delete firmasCapturadas['canvas-rec'];
+  document.getElementById('rec-status-wrap').style.display = 'none';
+  document.getElementById('btn-guardar-recepcion').disabled = false;
+  document.getElementById('btn-guardar-recepcion').textContent = '💾 Guardar recepción';
+
+  // Inicializar canvas
+  setTimeout(function(){ initCanvas('canvas-rec'); }, 100);
+
+  // Mostrar panel
+  document.getElementById('panel-home').classList.remove('active');
+  document.getElementById('panel-recepcion').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+async function guardarRecepcion() {
+  // Validar
+  var rules = [
+    { id:'rec-nombre',   check: function(v){ return v.trim().length > 0; } },
+    { id:'rec-telefono', check: function(v){ return v.replace(/\D/g,'').length >= 10; } },
+    { id:'rec-horma',    check: function(v){ return v.trim().length > 0; } },
+    { id:'rec-talla',    check: function(v){ return v.trim().length > 0; } },
+    { id:'rec-densidad', check: function(v){ return v.trim().length > 0; } }
+  ];
+  if (!validateRules(rules)) return;
+
+  var nombreFirma = document.getElementById('sig-nombre-rec').value.trim();
+  if (!nombreFirma) { showToast('✍ Escribe el nombre en la firma'); return; }
+  if (!canvasHasContent('canvas-rec')) { showToast('✍ El paciente debe firmar'); return; }
+
+  var btn = document.getElementById('btn-guardar-recepcion');
+  var statusWrap = document.getElementById('rec-status-wrap');
+  var statusMsg = document.getElementById('rec-status-msg');
+  btn.disabled = true;
+  btn.textContent = '⏳ Guardando...';
+  statusWrap.style.display = '';
+  statusMsg.className = 'drive-status uploading';
+  statusMsg.textContent = '⏳ Generando comprobante...';
+
+  try {
+    var pdfDoc = generarPDFRecepcion();
+    var pdfBase64 = pdfDoc.output('datauristring').split(',')[1];
+
+    var nombre = document.getElementById('rec-nombre').value.trim();
+    var telefono = document.getElementById('rec-telefono').value.replace(/\D/g,'');
+    var fechaHoy = yyyy + '-' + mm + '-' + dd;
+    var fileName = ('Sidhe_RECEPCION_' + nombre + '_' + fechaHoy).replace(/[^a-z0-9_\-\.]/gi,'_') + '.pdf';
+
+    var payload = {
+      action: 'saveRecepcion',
+      sucursal: sucursalActual,
+      especialista: especialistaActual,
+      fecha: fechaHoy,
+      nombre: nombre,
+      telefono: telefono,
+      horma: document.getElementById('rec-horma').value,
+      talla: document.getElementById('rec-talla').value,
+      densidad: document.getElementById('rec-densidad').value,
+      observaciones: document.getElementById('rec-obs').value,
+      firma_nombre: nombreFirma,
+      fileName: fileName,
+      pdfBase64: pdfBase64
+    };
+
+    statusMsg.textContent = '☁ Guardando en Drive...';
+
+    var controller = new AbortController();
+    var timeoutId = setTimeout(function(){ controller.abort(); }, 25000);
+
+    var res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    clearTimeout(timeoutId);
+
+    var resText = await res.text();
+    var json = JSON.parse(resText);
+    if (!json.ok) throw new Error(json.error || 'Error del servidor');
+
+    statusMsg.className = 'drive-status done';
+    statusMsg.textContent = '✓ Recepción guardada correctamente';
+    setTimeout(volverAHome, 2500);
+
+  } catch(err) {
+    statusMsg.className = 'drive-status error';
+    statusMsg.textContent = '✗ ' + err.message;
+    btn.disabled = false;
+    btn.textContent = '🔄 Reintentar';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  COMPLETAR TICKET PENDIENTE
+// ═══════════════════════════════════════════════════════════════
+async function completarTicket(id) {
+  var exp = listaExpedientes.find(function(e){ return e.id === id; });
+  if (!exp) { showToast('Expediente no encontrado'); return; }
+  modoEdicion = 'completar_ticket';
+  expedienteEditandoId = id;
+
+  showToast('Cargando expediente...');
+  try {
+    var url = APPS_SCRIPT_URL + '?action=get&id=' + encodeURIComponent(id);
+    var res = await fetch(url);
+    var data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'No se pudo cargar');
+
+    cargarDatosEnFormulario(data.expediente);
+    showFlujo();
+    goTo(4);
+    showToast('📷 Captura el ticket del cliente');
+  } catch(err) {
+    showToast('✗ Error: ' + err.message);
+  }
+}
+
+function cargarDatosEnFormulario(d) {
+  var setVal = function(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.value = val || '';
+  };
+  setVal('especialista', d.especialista);
+  setVal('fecha', d.fecha);
+  setVal('nombre', d.nombre);
+  setVal('sexo', d.sexo);
+  setVal('edad', d.edad);
+  setVal('tel', d.telefono);
+  setVal('email', d.email);
+  setVal('ocup', d.ocupacion);
+  setVal('actfis', d.actividad);
+  setVal('estatura', d.estatura);
+  setVal('peso', d.peso);
+  setVal('enterado', d.como_entero);
+  setVal('antecedentes', d.antecedentes);
+  setVal('cirugias', d.cirugias);
+  setVal('pisada', d.pisada);
+  setVal('observaciones', d.observaciones);
+  setVal('talla', d.talla);
+  setVal('tipo-calzado', d.calzado);
+  setVal('calzado-cons', d.calzado);
+  setVal('num-plantilla', d.num_plantilla);
+  setVal('horma', d.horma);
+  setVal('orden-tipo', d.orden_tipo);
+  setVal('densidad', d.densidad);
+  setVal('entrega', d.entrega);
+  if (d.orden_tipo) {
+    document.querySelectorAll('.orden-btn').forEach(function(b){
+      if (b.getAttribute('data-val') === d.orden_tipo) b.classList.add('on');
+      else b.classList.remove('on');
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  VALIDACIONES POR PANEL
+// ═══════════════════════════════════════════════════════════════
+var panelValidations = {
+  0: function() {
+    var rules = [
+      { id:'especialista', check: function(v){ return v.trim().length > 0; } },
+      { id:'fecha',        check: function(v){ return v.trim().length > 0; } },
+      { id:'nombre',       check: function(v){ return v.trim().length > 0; } },
+      { id:'sexo',         check: function(v){ return v.trim().length > 0; } },
+      { id:'edad',         check: function(v){ return v.trim().length > 0 && parseInt(v) > 0; } },
+      { id:'tel',          check: function(v){ return v.replace(/\D/g,'').length >= 10; } },
+      { id:'ocup',         check: function(v){ return v.trim().length > 0; } },
+      { id:'email',        check: function(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()); } },
+      { id:'fracturas-bool', check: function(v){ return v.trim().length > 0; } },
+      { id:'tipo-calzado', check: function(v){ return v.trim().length > 0; } },
+      { id:'num-plantilla',check: function(v){ return v.trim().length > 0; } },
+      { id:'horma',        check: function(v){ return v.trim().length > 0; } },
+      { id:'orden-tipo',   check: function(v){ return v.trim().length > 0; } },
+      { id:'densidad',     check: function(v){ return v.trim().length > 0; } },
+    ];
+    var motivosChecked = document.querySelectorAll('#motivos input:checked').length > 0;
+    var otroMotivo = document.getElementById('otro-motivo').value.trim().length > 0;
+    var motivoOk = motivosChecked || otroMotivo;
+    return validateRules(rules) && checkMotivo(motivoOk);
+  },
+  1: function() {
+    var rules = [
+      { id:'talla',       check: function(v){ return v.trim().length > 0; } },
+      { id:'calzado-cons',check: function(v){ return v.trim().length > 0; } },
+      { id:'entrega',     check: function(v){ return v.trim().length > 0; } },
+    ];
+    var nameOk = document.getElementById('sig-nombre-cons').value.trim().length > 0;
+    var canvasOk = canvasHasContent('canvas-cons');
+    var fieldsOk = validateRules(rules);
+    if (!nameOk) { showToast('✍ Escribe el nombre en la firma del consentimiento'); }
+    else if (!canvasOk) { showToast('✍ El cliente debe firmar el consentimiento'); }
+    return fieldsOk && nameOk && canvasOk;
+  },
+  2: function() {
+    var nameOk = document.getElementById('sig-nombre-inst').value.trim().length > 0;
+    var canvasOk = canvasHasContent('canvas-inst');
+    if (!nameOk) { showToast('✍ Escribe el nombre en la firma de instrucciones'); }
+    else if (!canvasOk) { showToast('✍ El cliente debe firmar las instrucciones'); }
+    return nameOk && canvasOk;
+  },
+  4: function() { return true; }
+};
+
+function validateRules(rules) {
+  var allOk = true;
+  rules.forEach(function(r) {
+    var el = document.getElementById(r.id);
+    if (!el) return;
+    var ok = r.check(el.value);
+    if (!ok) { el.classList.add('error'); allOk = false; }
+    else { el.classList.remove('error'); }
+  });
+  if (!allOk) showToast('⚠ Completa todos los campos obligatorios (marcados con *)');
+  return allOk;
+}
+
+function checkMotivo(ok) {
+  var container = document.getElementById('motivos');
+  if (!ok) {
+    showToast('⚠ Selecciona al menos un motivo de visita');
+    container.style.outline = '2px solid var(--red)';
+    container.style.borderRadius = '10px';
+    return false;
+  }
+  container.style.outline = '';
+  return true;
+}
+
+function canvasHasContent(id) {
+  var canvas = document.getElementById(id);
+  var ctx = canvas.getContext('2d');
+  var data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  for (var i = 3; i < data.length; i += 4) { if (data[i] > 0) return true; }
+  return false;
+}
+
+document.querySelectorAll('.field input, .field select, .field textarea').forEach(function(el) {
+  el.addEventListener('input', function(){ el.classList.remove('error'); });
+  el.addEventListener('change', function(){ el.classList.remove('error'); });
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  NAVEGACIÓN
+// ═══════════════════════════════════════════════════════════════
+function goTo(n) {
+  if (modoEdicion === 'completar_ticket' && n !== 4 && n !== 5) {
+    showToast('Modo: solo agregar ticket. Para editar todo, crea un nuevo expediente.');
+    return;
+  }
+  document.getElementById('panel'+currentStep).classList.remove('active');
+  var prevTab = document.getElementById('step'+currentStep);
+  prevTab.classList.remove('active');
+  if (n > currentStep) prevTab.classList.add('done');
+  currentStep = n;
+  document.getElementById('panel'+n).classList.add('active');
+  for (var i=0;i<6;i++) {
+    var t = document.getElementById('step'+i);
+    if (!t) continue;
+    t.classList.remove('active');
+    if (i < n) t.classList.add('done'); else if (i > n) t.classList.remove('done');
+  }
+  document.getElementById('step'+n).classList.add('active');
+  document.getElementById('prog-fill').style.width = (n/5*100) + '%';
+  window.scrollTo(0,0);
+  if (n === 5) buildSummary();
+}
+
+function next() {
+  if (currentStep < 5) {
+    var validator = panelValidations[currentStep];
+    if (validator && !validator()) return;
+    var target = currentStep + 1;
+    if (target === 3) target = 4; // Se eliminó el panel de privacidad
+    goTo(target);
+  }
+}
+function prev() {
+  if (currentStep > 0) {
+    var target = currentStep - 1;
+    if (target === 3) target = 2; // Se eliminó el panel de privacidad
+    goTo(target);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CHECKS / DOLOR / VALORACIÓN / ORDEN
+// ═══════════════════════════════════════════════════════════════
+document.querySelectorAll('.check-item').forEach(function(item){
+  item.addEventListener('change', function(){
+    item.classList.toggle('checked', item.querySelector('input').checked);
+  });
+});
+
+function toggleDolor(btn, label) {
+  btn.classList.toggle('on');
+  var idx = dolorSelected.indexOf(label);
+  if (idx > -1) dolorSelected.splice(idx,1); else dolorSelected.push(label);
+}
+
+function toggleFracturas() {
+  var sel = document.getElementById('fracturas-bool').value;
+  var wrap = document.getElementById('fracturas-detalle-wrap');
+  wrap.style.display = (sel === 'Sí') ? '' : 'none';
+  if (sel !== 'Sí') document.getElementById('fracturas-detalle').value = '';
+}
+
+function setValoracion(btn, categoria, label) {
+  var card = btn.closest('.val-card');
+  var ya = btn.classList.contains('on');
+  card.querySelectorAll('.val-btn').forEach(function(b){ b.classList.remove('on','neutro'); });
+  var latBox = card.querySelector('.lat-btns');
+  if (ya) {
+    delete valoracionSelected[categoria];
+    latBox.style.display = 'none';
+    latBox.querySelectorAll('.lat-btn').forEach(function(b){ b.classList.remove('on'); });
+  } else {
+    btn.classList.add('on');
+    if (label.toLowerCase().indexOf('neutr') !== -1) btn.classList.add('neutro');
+    var prev = valoracionSelected[categoria] || {};
+    valoracionSelected[categoria] = { hallazgo: label, lat: prev.lat || '' };
+    latBox.style.display = '';
+  }
+}
+
+function setLateralidad(btn, categoria, label) {
+  var card = btn.closest('.val-card');
+  var ya = btn.classList.contains('on');
+  card.querySelectorAll('.lat-btn').forEach(function(b){ b.classList.remove('on'); });
+  if (!valoracionSelected[categoria]) return;
+  if (ya) {
+    valoracionSelected[categoria].lat = '';
+  } else {
+    btn.classList.add('on');
+    valoracionSelected[categoria].lat = label;
+  }
+}
+
+function setOrden(btn) {
+  var grid = document.getElementById('orden-grid');
+  var ya = btn.classList.contains('on');
+  grid.querySelectorAll('.orden-btn').forEach(function(b){ b.classList.remove('on'); });
+  var hidden = document.getElementById('orden-tipo');
+  if (ya) { hidden.value = ''; }
+  else { btn.classList.add('on'); hidden.value = btn.getAttribute('data-val'); hidden.classList.remove('error'); }
+}
+
+function valoracionToArray() {
+  var labels = { rodillas: 'Rodillas', retropie: 'Retropié', 'pisada-val': 'Pisada' };
+  var out = [];
+  Object.keys(valoracionSelected).forEach(function(k){
+    var v = valoracionSelected[k];
+    if (!v || !v.hallazgo) return;
+    var s = labels[k] + ': ' + v.hallazgo;
+    if (v.lat) s += ' (' + v.lat + ')';
+    out.push(s);
+  });
+  return out;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TICKET
+// ═══════════════════════════════════════════════════════════════
+function switchTicketTab(tab) {
+  var tFoto = document.getElementById('tab-foto');
+  var tCod  = document.getElementById('tab-codigo');
+  var pFoto = document.getElementById('pane-foto');
+  var pCod  = document.getElementById('pane-codigo');
+  if (tab === 'foto') {
+    tFoto.classList.add('active'); tCod.classList.remove('active');
+    pFoto.style.display = ''; pCod.style.display = 'none';
+  } else {
+    tCod.classList.add('active'); tFoto.classList.remove('active');
+    pCod.style.display = ''; pFoto.style.display = 'none';
+  }
+}
+
+function onTicketSelected(ev) {
+  var file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  if (!/^image\//i.test(file.type)) { showToast('⚠ El archivo debe ser una imagen'); return; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var img = new Image();
+    img.onload = function() {
+      var maxDim = 1600;
+      var w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else       { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      ticketImageData = canvas.toDataURL('image/jpeg', 0.82);
+      document.getElementById('ticket-preview').src = ticketImageData;
+      document.getElementById('ticket-empty').style.display = 'none';
+      document.getElementById('ticket-preview-wrap').style.display = '';
+      document.getElementById('ticket-zone').classList.add('has-photo');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  ev.target.value = '';
+}
+
+function removeTicket() {
+  ticketImageData = null;
+  document.getElementById('ticket-preview').src = '';
+  document.getElementById('ticket-empty').style.display = '';
+  document.getElementById('ticket-preview-wrap').style.display = 'none';
+  document.getElementById('ticket-zone').classList.remove('has-photo');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  FIRMAS
+// ═══════════════════════════════════════════════════════════════
+var drawing = {};
+function initCanvas(id) {
+  var canvas = document.getElementById(id);
+  var wrap   = canvas.parentElement;
+  canvas.width = wrap.offsetWidth || 800;
+  drawing[id]  = false;
+  var hintEl   = document.getElementById('hint-' + id.replace('canvas-',''));
+  function getPos(e) {
+    var r = canvas.getBoundingClientRect();
+    var sx = canvas.width / r.width, sy = canvas.height / r.height;
+    if (e.touches) return {x:(e.touches[0].clientX-r.left)*sx, y:(e.touches[0].clientY-r.top)*sy};
+    return {x:(e.clientX-r.left)*sx, y:(e.clientY-r.top)*sy};
+  }
+  function start(e) { e.preventDefault(); drawing[id]=true; if(hintEl) hintEl.style.opacity='0'; var ctx=canvas.getContext('2d'); var p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); }
+  function move(e)  { e.preventDefault(); if(!drawing[id]) return; var ctx=canvas.getContext('2d'); var p=getPos(e); ctx.lineWidth=2.2; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#1B3A4B'; ctx.lineTo(p.x,p.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x,p.y); }
+  /* ═══ PARCHE 2 ═══ Capturar la firma al soltar el dedo/mouse */
+  function end()    {
+    if(drawing[id]){
+      try { firmasCapturadas[id] = canvas.toDataURL('image/png'); } catch(e){}
+    }
+    drawing[id]=false;
+  }
+  canvas.addEventListener('mousedown',start); canvas.addEventListener('mousemove',move); canvas.addEventListener('mouseup',end); canvas.addEventListener('mouseleave',end);
+  canvas.addEventListener('touchstart',start,{passive:false}); canvas.addEventListener('touchmove',move,{passive:false}); canvas.addEventListener('touchend',end);
+}
+/* ═══ PARCHE 5 ═══ Limpiar firma capturada cuando se limpia el canvas */
+function clearCanvas(id, hintId) {
+  var c = document.getElementById(id);
+  c.getContext('2d').clearRect(0,0,c.width,c.height);
+  var h = document.getElementById(hintId); if(h) h.style.opacity='1';
+  delete firmasCapturadas[id];
+}
+setTimeout(function(){ ['canvas-cons','canvas-inst','canvas-rec'].forEach(initCanvas); }, 300);
+
+// ═══════════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════════
+function getChecked(cid) {
+  var a=[]; document.querySelectorAll('#'+cid+' input:checked').forEach(function(cb){a.push(cb.value);}); return a;
+}
+function v(id){ var el=document.getElementById(id); return (el && el.value) || '—'; }
+
+
+// ═══════════════════════════════════════════════════════════════
+//  GENERAR PDF EXPEDIENTE
+// ═══════════════════════════════════════════════════════════════
+function generarPDF() {
+  var {jsPDF} = window.jspdf;
+  var doc = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  var W=210, ML=18, MR=18, Y=0;
+  var CW = W-ML-MR;
+
+  var LOGO_B64 = 'data:image/jpeg;base64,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';
+
+  var C_DARK   = [27,58,75];
+  var C_GOLD   = [201,123,69];
+  var C_LIGHT  = [247,245,242];
+  var C_MID    = [224,219,212];
+  var C_WHITE  = [255,255,255];
+  var C_TEXT   = [30,30,30];
+  var C_SUB    = [100,100,100];
+  var C_GREEN  = [45,106,79];
+
+  function drawHeader(pageTitle, pageNum) {
+    doc.setFillColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+    doc.rect(0,0,W,28,'F');
+    doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+    doc.rect(0,28,W,1.2,'F');
+    if(LOGO_B64){ try{ doc.addImage(LOGO_B64,'JPEG',ML,2,24,24); }catch(e){} }
+    doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.setTextColor(C_WHITE[0],C_WHITE[1],C_WHITE[2]);
+    doc.text('SIDHE S.A.S.', ML+27, 11);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8);
+    doc.setTextColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+    doc.text(pageTitle, ML+27, 18);
+    doc.setTextColor(180,180,180); doc.setFontSize(7.5);
+    doc.text('Expediente Digital de Ortesis Plantar', ML+27, 24);
+    doc.setFont('helvetica','bold'); doc.setFontSize(8);
+    doc.setTextColor(C_WHITE[0],C_WHITE[1],C_WHITE[2]);
+    doc.text(sucursalActual, W-MR, 11, {align:'right'});
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+    doc.setTextColor(180,180,180);
+    doc.text('Fecha: '+v('fecha'), W-MR, 17, {align:'right'});
+    doc.text('Pag. '+pageNum, W-MR, 23, {align:'right'});
+    Y = 36;
+  }
+
+  function section(title) {
+    if(Y > 265) { doc.addPage(); drawHeader(currentDocTitle, ++currentPage); }
+    Y += 3;
+    doc.setFillColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+    doc.rect(ML, Y, CW, 7, 'F');
+    doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+    doc.rect(ML, Y, 2.5, 7, 'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(8);
+    doc.setTextColor(C_WHITE[0],C_WHITE[1],C_WHITE[2]);
+    doc.text(title, ML+6, Y+4.8);
+    doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+    Y += 11;
+  }
+
+  function row(label, value, isAlt) {
+    if(Y > 270) { doc.addPage(); drawHeader(currentDocTitle, ++currentPage); }
+    var bg = isAlt ? C_LIGHT : C_WHITE;
+    doc.setFillColor(bg[0],bg[1],bg[2]);
+    doc.rect(ML, Y-4, CW, 6.5, 'F');
+    doc.setFont('helvetica','normal'); doc.setFontSize(8);
+    doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+    doc.text(label, ML+3, Y);
+    doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
+    doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+    doc.text(String(value||'—'), ML+62, Y);
+    Y += 6.5;
+  }
+
+  function row2(l1,v1,l2,v2,isAlt) {
+    if(Y > 270) { doc.addPage(); drawHeader(currentDocTitle, ++currentPage); }
+    var bg = isAlt ? C_LIGHT : C_WHITE;
+    doc.setFillColor(bg[0],bg[1],bg[2]);
+    doc.rect(ML, Y-4, CW, 6.5, 'F');
+    var hw = CW/2;
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+    doc.text(l1, ML+3, Y);
+    doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+    doc.text(String(v1||'—'), ML+38, Y);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+    doc.text(l2, ML+hw+3, Y);
+    doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+    doc.text(String(v2||'—'), ML+hw+38, Y);
+    Y += 6.5;
+  }
+
+  function bodyText(lines, size) {
+    size = size || 8.5;
+    doc.setFont('helvetica','normal'); doc.setFontSize(size);
+    doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+    lines.forEach(function(l){
+      if(Y > 270){ doc.addPage(); drawHeader(currentDocTitle, ++currentPage); Y+=4; }
+      if(l===''){Y+=3;return;}
+      doc.text(l, ML, Y);
+      Y += size*0.45 + 2;
+    });
+  }
+
+  function addSig(cid, nid, label) {
+    if(Y > 230){ doc.addPage(); drawHeader(currentDocTitle, ++currentPage); }
+    Y += 4;
+    doc.setFillColor(C_LIGHT[0],C_LIGHT[1],C_LIGHT[2]);
+    doc.setDrawColor(C_MID[0],C_MID[1],C_MID[2]); doc.setLineWidth(0.4);
+    doc.roundedRect(ML, Y, CW, 42, 2, 2, 'FD');
+    doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+    doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+    doc.text(label.toUpperCase(), ML+4, Y+6);
+    doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+    doc.rect(ML+4, Y+7.5, 40, 0.5, 'F');
+    var nv = document.getElementById(nid).value;
+    if(nv){
+      doc.setFont('helvetica','italic'); doc.setFontSize(12);
+      doc.setTextColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+      doc.text(nv, ML+4, Y+17);
+    }
+    /* ═══ PARCHE 3 ═══ Usar firma capturada (en memoria) si existe; si no, leer del canvas en vivo */
+    try{
+      var firmaImg = firmasCapturadas[cid] || document.getElementById(cid).toDataURL('image/png');
+      doc.addImage(firmaImg,'PNG', ML+4, Y+18, 80, 20);
+    }catch(e){}
+    doc.setDrawColor(C_DARK[0],C_DARK[1],C_DARK[2]); doc.setLineWidth(0.5);
+    doc.line(ML+4, Y+39, ML+90, Y+39);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7);
+    doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+    doc.text('Firma del cliente', ML+4, Y+43.5);
+    doc.text('Fecha: '+v('fecha')+'   Hora: '+(new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})), W-MR, Y+43.5, {align:'right'});
+    Y += 50;
+  }
+
+  function footer() {
+    var total = doc.internal.getNumberOfPages();
+    for(var i=1;i<=total;i++){
+      doc.setPage(i);
+      doc.setFillColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+      doc.rect(0,286,W,11,'F');
+      doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+      doc.rect(0,285.2,W,0.8,'F');
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.5);
+      doc.setTextColor(180,180,180);
+      doc.text('SIDHE S.A.S.  |  '+sucursalActual+'  |  Expediente generado el '+dd+'/'+mm+'/'+yyyy, ML, 291.5);
+      doc.setTextColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+      doc.text('Documento confidencial — uso exclusivo Sidhe', W-MR, 291.5, {align:'right'});
+    }
+  }
+
+  function ornament() {
+    Y += 2;
+    doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+    doc.rect(ML,Y,15,0.8,'F');
+    doc.rect(W-MR-15,Y,15,0.8,'F');
+    doc.setFillColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+    doc.circle(W/2, Y+0.4, 1.2, 'F');
+    Y += 6;
+  }
+
+  var currentDocTitle = '';
+  var currentPage = 1;
+  var motivos = getChecked('motivos');
+  var otro = v('otro-motivo'); if(otro!=='—') motivos.push(otro);
+  var valoracion = valoracionToArray();
+  var otroVal = v('otro-valoracion'); if(otroVal!=='—') valoracion.push(otroVal);
+  var dolorList = dolorSelected.slice();
+  var otroDolor = v('otro-dolor'); if(otroDolor!=='—') dolorList.push(otroDolor);
+  var fractText = v('fracturas-bool');
+  var fractDet = v('fracturas-detalle');
+  if (fractText === 'Sí' && fractDet !== '—') fractText = 'Sí — ' + fractDet;
+
+  // PÁGINA 1
+  currentDocTitle = 'Datos del Cliente'; currentPage=1;
+  drawHeader(currentDocTitle, currentPage);
+  section('DATOS PERSONALES');
+  row('Nombre completo', v('nombre'), false);
+  row2('Sexo', v('sexo'), 'Edad', v('edad')+' años', true);
+  row2('Teléfono', v('tel'), 'Correo', v('email'), false);
+  row2('Ocupación', v('ocup'), 'Actividad física', v('actfis'), true);
+  row2('Estatura', v('estatura'), 'Peso', v('peso'), false);
+  row('¿Cómo se enteró?', v('enterado'), true);
+  row('Especialista', v('especialista'), false);
+  row('Sucursal', sucursalActual, true);
+  Y += 2; section('ANTECEDENTES CLÍNICOS');
+  row('Antecedentes patológicos', v('antecedentes'), false);
+  row('Cirugías previas', v('cirugias'), true);
+  row('Lesiones previas', fractText, false);
+  row('Tipo de marcha', v('pisada'), true);
+  Y += 2; section('MOTIVO DE VISITA');
+  row('Motivos', motivos.join(' | ') || 'No especificado', false);
+  Y += 2; section('ZONAS DE DOLOR');
+  row('Dolor reportado', dolorList.join(' | ') || 'Sin dolor reportado', false);
+  Y += 2; section('VALORACIÓN CLÍNICA');
+  row('Hallazgos', valoracion.join(' | ') || 'Sin hallazgos marcados', false);
+  Y += 2; section('DATOS DE PLANTILLA');
+  row2('Talla', v('talla'), 'Número', v('num-plantilla'), false);
+  row2('Tipo de calzado', v('tipo-calzado'), 'Horma', v('horma'), true);
+  row2('Tipo de orden', v('orden-tipo'), 'Fecha de entrega', v('entrega'), false);
+  row('Densidad de plantilla', v('densidad'), true);
+  var obs = v('observaciones');
+  if (obs && obs !== '—') {
+    Y += 2; section('OBSERVACIONES GENERALES');
+    var obsLines = doc.splitTextToSize(obs, CW - 6);
+    doc.setFillColor(C_LIGHT[0],C_LIGHT[1],C_LIGHT[2]);
+    var blockH = obsLines.length * 4.2 + 6;
+    if(Y + blockH > 270) { doc.addPage(); drawHeader(currentDocTitle, ++currentPage); }
+    doc.rect(ML, Y-4, CW, blockH, 'F');
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+    doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+    doc.text(obsLines, ML+3, Y);
+    Y += blockH;
+  }
+  Y += 6; ornament();
+  doc.setFillColor(C_LIGHT[0],C_LIGHT[1],C_LIGHT[2]);
+  doc.setDrawColor(C_MID[0],C_MID[1],C_MID[2]); doc.setLineWidth(0.4);
+  doc.roundedRect(ML, Y, CW, 20, 2, 2, 'FD');
+  doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+  doc.setTextColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+  doc.text('Documentos incluidos en este expediente:', ML+5, Y+7);
+  doc.setFont('helvetica','normal'); doc.setFontSize(7);
+  doc.setTextColor(C_GREEN[0],C_GREEN[1],C_GREEN[2]);
+  var docsLine = '✓  Consentimiento informado    ✓  Instrucciones de uso y cuidado';
+  var ticketCodPrev = v('ticket-codigo');
+  if (ticketImageData && ticketCodPrev !== '—') docsLine += '    ✓  Ticket (foto + código)';
+  else if (ticketImageData)                    docsLine += '    ✓  Ticket (foto)';
+  else if (ticketCodPrev !== '—')              docsLine += '    ✓  Ticket (código digital)';
+  doc.text(docsLine, ML+5, Y+14);
+  Y += 25;
+
+  // PÁGINA 2 — CONSENTIMIENTO
+  doc.addPage(); currentDocTitle='Consentimiento Informado'; currentPage=2;
+  drawHeader(currentDocTitle, currentPage);
+  section('CONSENTIMIENTO INFORMADO PARA CONFECCION DE ORTESIS PLANTARES PERSONALIZADAS');
+  bodyText([
+    'Yo, en forma voluntaria, y en pleno uso de mis funciones mentales y de mis derechos, consiento',
+    'SIDHE S.A.S., me realice la toma de estudios y me prescriba una ortesis plantar',
+    '(plantillas) a medida y personalizada, para tener una herramienta mas que me aporte beneficio',
+    'aunado al motivo principal por el cual acudi a consulta, de forma voluntaria.',
+    '','Manifiesto que:',
+    '',
+    '-Primero.- Entiendo que, si no informo adecuadamente al especialista de mis antecedentes y con',
+    'todos los datos necesarios para un buen diagnostico clinico, se puede ocasionar confusion en el',
+    'diagnostico o error en la seleccion del tratamiento que busca mi bienestar.',
+    '',
+    '-Segundo.- Este tratamiento ortesico que se va a pautar consiste en una ortesis plantar (plantilla).',
+    'Se me ha explicado y entiendo que, al igual que en otras especialidades medicas, la practica de la',
+    'podologia no es una ciencia exacta, debiendo el especialista colocar todo su conocimiento y su',
+    'pericia en buscar los mejores resultados con el objetivo de modificar o normalizar los aspectos',
+    'funcionales del sistema musculoesqueletico. Por lo tanto, al saber que las plantillas son una',
+    'herramienta mas, el tratamiento ortesico que voy a llevar, puede no llegar a alcanzar totalmente',
+    'los resultados esperados. Tampoco evita que en un futuro haya que realizar pequenos ajustes.',
+    '',
+    '-Tercero.- Entiendo tambien que, como en todos los tratamientos, se pueden presentar',
+    'complicaciones que podrian requerir tratamientos adicionales ademas de solicitar pruebas',
+    'complementarias como radiografias, ecografias, TAC, resonancia, etc.; esto tendra que ser',
+    'visto con un medico especialista.',
+    '',
+    '-Cuarto.- El tratamiento ortesico se realiza personalizado al pie de cada paciente, haciendose a',
+    'medida, y de acuerdo a la patologia que presenta. En funcion de ello, entiendo que en ningun',
+    'momento se me devolvera el importe pagado por las ortesis realizadas, asi mismo entiendo que el',
+    'calzado debe adaptarse a la plantilla y esta al pie.',
+    '',
+    '-Quinto.- Estoy consciente que para hacer valida mi garantia (60 dias), tengo que hacer el uso',
+    'correcto de las plantillas donde existe un periodo de adaptacion de 4 semanas, en el cual, es de',
+    'uso progresivo y existe la posibilidad que tenga molestias, o incomodidades nuevas.',
+    '',
+    '-Sexto.- Estoy consciente que la garantia de las plantillas empezara 5 dias despues de que las',
+    'plantillas se encuentren en sucursal y solo se hara valida con un maximo de 3 veces en donde se',
+    'adquirio el producto, dentro de un horario de lunes a viernes de 11am a 7pm.',
+    '',
+    '-Septimo.- Todo reclamo, queja o peticion respecto a las plantillas y su comercializacion, debo',
+    'hacerlo directamente a la Compania SIDHE a nivel Colombia, en cualquiera de las sucursales. Sede',
+    'principal Carrera 48 No. 106 A 24, Bogota; telefono: 601 744 3792; correo: comercialint@',
+    'sidhegroup.com; y no a D\'porte - Prochampions, lugar en donde las he adquirido.',
+    '','Con todo lo expuesto anteriormente, doy mi conformidad:'
+  ]);
+  Y += 3;
+  row2('Talla', v('talla'), 'Tipo de calzado', v('calzado-cons')||v('tipo-calzado'), false);
+  row2('Fecha', v('fecha'), 'Dia de entrega', v('entrega'), true);
+  Y += 4;
+  addSig('canvas-cons','sig-nombre-cons','Firma del cliente — Consentimiento Informado');
+
+  // PÁGINA 3 — INSTRUCCIONES
+  doc.addPage(); currentDocTitle='Instrucciones de Uso y Cuidado'; currentPage=3;
+  drawHeader(currentDocTitle, currentPage);
+  section('INSTRUCCIONES DE USO Y CUIDADO DE TUS PLANTILLAS');
+  bodyText([
+    '• Usar las plantillas de manera paulatina. Conforme el cuerpo se vaya adaptando, incrementar el',
+    '  tiempo de uso poco a poco (puede empezar por 2 o 3 horas), hasta que, conforme a su avance,',
+    '  se puedan usar todo el dia.',
+    '',
+    '• Es normal sentir incomodidad o ligeros dolores musculoesqueleticos al principio. Conforme a su',
+    '  adaptacion las molestias deben de ir desapareciendo.',
+    '',
+    '• El periodo de adaptacion va de 3 a 4 semanas, en personas muy sensibles puede durar hasta',
+    '  6 semanas.',
+    '',
+    '• Colocar las plantillas en el calzado acomodando primero la punta. Asegurar que las plantillas',
+    '  no se muevan o se arruguen.',
+    '',
+    '• Limpiar las plantillas con una esponja y un poco de jabon.',
+    '',
+    '• No exponer las plantillas a flamas, disolventes o productos agresivos que puedan danarlas.',
+    '',
+    '• Evitar usar las plantillas con los pies descalzos.',
+    '',
+    '• Usar las plantillas en calzado donde te haga sentir comodo.',
+    '  Tips: No usar en suelas desgastadas. Quitar la plantilla de fabrica que viene en el calzado.',
+    '  No usar tacones mayores de 2.5 cm en hombres y 4 cm en mujeres.',
+    '  No usar calzado con horma excesivamente estrecha.'
+  ]);
+  Y += 2; section('PRECAUCIONES');
+  bodyText([
+    '• No abuse de las plantillas durante la fase inicial de uso. Esto puede causar irritacion de la piel',
+    '  y ampollas.',
+    '',
+    '• Tenga en cuenta que, si cambia de zapatos, es posible que las plantillas no le queden bien, ya',
+    '  que las hormas de cada calzado son diferentes y suelen variar.',
+    '',
+    '• La adaptacion de su uso debe hacerse progresivamente y de preferencia no realizar deportes o',
+    '  caminatas fuertes sin antes haber completado su adaptacion.'
+  ]);
+  Y += 6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+  doc.text('Yo ____________________________________________ he leido cada uno de los puntos sobre los', ML, Y); Y+=5;
+  doc.text('usos y cuidados de las plantillas y estoy a que para aplicar la garantia tengo que hacer uso', ML, Y); Y+=5;
+  doc.text('correcto de las plantillas, tal como lo indican en parrafos anteriores.', ML, Y); Y+=4;
+  addSig('canvas-inst','sig-nombre-inst','Firma del cliente — Instrucciones de Uso y Cuidado');
+
+  // PÁGINA 4 — TICKET (solo si hay)
+  var ticketCodigo = v('ticket-codigo');
+  if (ticketImageData || (ticketCodigo && ticketCodigo !== '—')) {
+    doc.addPage(); currentDocTitle = 'Ticket de Compra'; currentPage = 4;
+    drawHeader(currentDocTitle, currentPage);
+    section('TICKET DE COMPRA');
+    if (ticketCodigo && ticketCodigo !== '—') {
+      doc.setFillColor(C_LIGHT[0],C_LIGHT[1],C_LIGHT[2]);
+      doc.setDrawColor(C_MID[0],C_MID[1],C_MID[2]); doc.setLineWidth(0.4);
+      doc.roundedRect(ML, Y, CW, 14, 2, 2, 'FD');
+      doc.setFont('helvetica','bold'); doc.setFontSize(8);
+      doc.setTextColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+      doc.text('Código del ticket digital:', ML+5, Y+5);
+      doc.setFont('courier','bold'); doc.setFontSize(13);
+      doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+      doc.text(ticketCodigo, ML+5, Y+11);
+      Y += 18;
+    }
+    if (ticketImageData) {
+      try {
+        var img = new Image(); img.src = ticketImageData;
+        var iw = img.width || 1200, ih = img.height || 1600;
+        var maxW = CW;
+        var maxH = 286 - Y - 14;
+        var ratio = Math.min(maxW/iw, maxH/ih);
+        var pw = iw * ratio, ph = ih * ratio;
+        var px = ML + (CW - pw) / 2;
+        doc.addImage(ticketImageData, 'JPEG', px, Y, pw, ph);
+        Y += ph + 4;
+        doc.setFont('helvetica','italic'); doc.setFontSize(8);
+        doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+        doc.text('Ticket capturado el ' + v('fecha') + ' — ' + sucursalActual, W/2, Y+3, {align:'center'});
+      } catch(e) {}
+    }
+  }
+
+  footer();
+  return doc;
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+//  GENERAR PDF RECEPCIÓN
+// ═══════════════════════════════════════════════════════════════
+function generarPDFRecepcion() {
+  var {jsPDF} = window.jspdf;
+  var doc = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  var W=210, ML=18, MR=18, Y=0;
+  var CW = W-ML-MR;
+
+  var C_DARK   = [27,58,75];
+  var C_GOLD   = [201,123,69];
+  var C_LIGHT  = [247,245,242];
+  var C_MID    = [224,219,212];
+  var C_WHITE  = [255,255,255];
+  var C_TEXT   = [30,30,30];
+  var C_SUB    = [100,100,100];
+
+  // Header
+  doc.setFillColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+  doc.rect(0,0,W,28,'F');
+  doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+  doc.rect(0,28,W,1.2,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.setTextColor(C_WHITE[0],C_WHITE[1],C_WHITE[2]);
+  doc.text('SIDHE S.A.S.', ML, 11);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8);
+  doc.setTextColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+  doc.text('Comprobante de Recepción de Plantillas', ML, 18);
+  doc.setTextColor(180,180,180); doc.setFontSize(7.5);
+  doc.text('Entrega al paciente', ML, 24);
+  doc.setFont('helvetica','bold'); doc.setFontSize(8);
+  doc.setTextColor(C_WHITE[0],C_WHITE[1],C_WHITE[2]);
+  doc.text(sucursalActual, W-MR, 11, {align:'right'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+  doc.setTextColor(180,180,180);
+  doc.text('Fecha: '+dd+'/'+mm+'/'+yyyy, W-MR, 17, {align:'right'});
+  Y = 40;
+
+  // Título
+  doc.setFont('helvetica','bold'); doc.setFontSize(14);
+  doc.setTextColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+  doc.text('COMPROBANTE DE RECEPCIÓN', W/2, Y, {align:'center'});
+  Y += 8;
+
+  // Línea decorativa
+  doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+  doc.rect(W/2-25, Y, 50, 0.8, 'F');
+  Y += 10;
+
+  // Texto declarativo
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
+  doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+  var declaracion = [
+    'Por medio del presente documento hago constar que en esta fecha he recibido',
+    'a mi entera satisfacción las plantillas ortopédicas personalizadas que fueron',
+    'elaboradas conforme al estudio clínico y especificaciones acordadas con',
+    'SIDHE S.A.S.'
+  ];
+  declaracion.forEach(function(l){ doc.text(l, ML, Y); Y += 5.5; });
+  Y += 6;
+
+  // Sección de datos
+  doc.setFillColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+  doc.rect(ML, Y, CW, 7, 'F');
+  doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+  doc.rect(ML, Y, 2.5, 7, 'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(8);
+  doc.setTextColor(C_WHITE[0],C_WHITE[1],C_WHITE[2]);
+  doc.text('DATOS DEL PACIENTE Y LA PLANTILLA ENTREGADA', ML+6, Y+4.8);
+  Y += 11;
+
+  // Filas de datos
+  function rowRec(label, value, isAlt) {
+    var bg = isAlt ? C_LIGHT : C_WHITE;
+    doc.setFillColor(bg[0],bg[1],bg[2]);
+    doc.rect(ML, Y-4, CW, 6.5, 'F');
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+    doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+    doc.text(label, ML+3, Y);
+    doc.setFont('helvetica','bold'); doc.setFontSize(9);
+    doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+    doc.text(String(value||'—'), ML+62, Y);
+    Y += 6.5;
+  }
+  rowRec('Nombre del paciente', document.getElementById('rec-nombre').value, false);
+  rowRec('Teléfono', document.getElementById('rec-telefono').value, true);
+  rowRec('Horma', document.getElementById('rec-horma').value, false);
+  rowRec('Talla', document.getElementById('rec-talla').value, true);
+  rowRec('Densidad', document.getElementById('rec-densidad').value, false);
+  rowRec('Sucursal', sucursalActual, true);
+  rowRec('Especialista', especialistaActual, false);
+  rowRec('Fecha de entrega', dd+'/'+mm+'/'+yyyy, true);
+  Y += 6;
+
+  // Observaciones
+  var obs = document.getElementById('rec-obs').value.trim();
+  if (obs) {
+    doc.setFillColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+    doc.rect(ML, Y, CW, 7, 'F');
+    doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+    doc.rect(ML, Y, 2.5, 7, 'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(8);
+    doc.setTextColor(C_WHITE[0],C_WHITE[1],C_WHITE[2]);
+    doc.text('OBSERVACIONES DE ENTREGA', ML+6, Y+4.8);
+    Y += 11;
+    var obsLines = doc.splitTextToSize(obs, CW - 6);
+    doc.setFillColor(C_LIGHT[0],C_LIGHT[1],C_LIGHT[2]);
+    var blockH = obsLines.length * 4.5 + 6;
+    doc.rect(ML, Y-4, CW, blockH, 'F');
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+    doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+    doc.text(obsLines, ML+3, Y);
+    Y += blockH + 6;
+  }
+
+  // Texto de cierre
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  doc.setTextColor(C_TEXT[0],C_TEXT[1],C_TEXT[2]);
+  doc.text('Recibo el producto en óptimas condiciones y conforme a lo solicitado.', ML, Y);
+  Y += 14;
+
+  // Firma
+  doc.setFillColor(C_LIGHT[0],C_LIGHT[1],C_LIGHT[2]);
+  doc.setDrawColor(C_MID[0],C_MID[1],C_MID[2]); doc.setLineWidth(0.4);
+  doc.roundedRect(ML, Y, CW, 46, 2, 2, 'FD');
+  doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+  doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+  doc.text('FIRMA DE RECEPCIÓN DEL PACIENTE', ML+4, Y+6);
+  doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+  doc.rect(ML+4, Y+7.5, 40, 0.5, 'F');
+  var nv = document.getElementById('sig-nombre-rec').value;
+  if (nv) {
+    doc.setFont('helvetica','italic'); doc.setFontSize(12);
+    doc.setTextColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+    doc.text(nv, ML+4, Y+18);
+  }
+  /* ═══ PARCHE 4 ═══ Usar firma capturada (en memoria) si existe; si no, leer del canvas en vivo */
+  try {
+    var firmaRec = firmasCapturadas['canvas-rec'] || document.getElementById('canvas-rec').toDataURL('image/png');
+    doc.addImage(firmaRec, 'PNG', ML+4, Y+19, 80, 22);
+  } catch(e) {}
+  doc.setDrawColor(C_DARK[0],C_DARK[1],C_DARK[2]); doc.setLineWidth(0.5);
+  doc.line(ML+4, Y+42, ML+90, Y+42);
+  doc.setFont('helvetica','normal'); doc.setFontSize(7);
+  doc.setTextColor(C_SUB[0],C_SUB[1],C_SUB[2]);
+  doc.text('Firma del paciente', ML+4, Y+45.5);
+  var hora = new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+  doc.text('Fecha: '+dd+'/'+mm+'/'+yyyy+'   Hora: '+hora, W-MR, Y+45.5, {align:'right'});
+  Y += 52;
+
+  // Footer
+  doc.setFillColor(C_DARK[0],C_DARK[1],C_DARK[2]);
+  doc.rect(0,286,W,11,'F');
+  doc.setFillColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+  doc.rect(0,285.2,W,0.8,'F');
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.5);
+  doc.setTextColor(180,180,180);
+  doc.text('SIDHE S.A.S.  |  '+sucursalActual+'  |  Comprobante generado el '+dd+'/'+mm+'/'+yyyy, ML, 291.5);
+  doc.setTextColor(C_GOLD[0],C_GOLD[1],C_GOLD[2]);
+  doc.text('Documento confidencial — uso exclusivo Sidhe', W-MR, 291.5, {align:'right'});
+
+  return doc;
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+//  RESUMEN
+// ═══════════════════════════════════════════════════════════════
+function buildSummary() {
+  var motivos = getChecked('motivos');
+  var otro = v('otro-motivo'); if(otro!=='—') motivos.push(otro);
+  var valoracion = valoracionToArray();
+  var otroVal = v('otro-valoracion'); if(otroVal!=='—') valoracion.push(otroVal);
+  var dolorList = dolorSelected.slice();
+  var otroDolor = v('otro-dolor'); if(otroDolor!=='—') dolorList.push(otroDolor);
+  var fractText = v('fracturas-bool');
+  var fractDet = v('fracturas-detalle');
+  if (fractText === 'Sí' && fractDet !== '—') fractText = 'Sí — ' + fractDet;
+
+  var tieneTicket = !!ticketImageData || (v('ticket-codigo') !== '—');
+
+  var rows = [
+    ['Cliente', v('nombre')],
+    ['Sexo', v('sexo')],
+    ['Edad', v('edad')+' años'],
+    ['Teléfono', v('tel')],
+    ['Correo', v('email')],
+    ['Ocupación', v('ocup')],
+    ['Especialista', v('especialista')],
+    ['Sucursal', sucursalActual],
+    ['Lesiones previas', fractText],
+    ['Motivos', motivos.join(' · ') || 'Ninguno'],
+    ['Dolor', dolorList.join(' · ') || 'Sin dolor'],
+    ['Valoración', valoracion.join(' · ') || 'Sin hallazgos'],
+    ['Plantilla', v('horma')+' · talla '+v('talla')+' · '+v('num-plantilla')],
+    ['Tipo de orden', v('orden-tipo')],
+    ['Densidad', v('densidad')],
+    ['Entrega estimada', v('entrega')],
+    ['Ticket', tieneTicket ? (ticketImageData && v('ticket-codigo')!=='—' ? '📷 + 🔢' : (ticketImageData ? '📷 Foto' : '🔢 Código')) : '— Sin capturar'],
+  ];
+
+  var html = '<div class="sum-card"><h4>Datos del expediente</h4>';
+  rows.forEach(function(r){ html += '<div class="sum-row"><span class="sum-key">'+r[0]+'</span><span class="sum-val">'+r[1]+'</span></div>'; });
+  html += '</div>';
+  html += '<div class="sum-card"><h4>Documentos firmados</h4>';
+  html += '<div class="sum-row"><span class="sum-key">Consentimiento informado</span><span class="signed-pill">✓ Firmado</span></div>';
+  html += '<div class="sum-row"><span class="sum-key">Instrucciones de uso</span><span class="signed-pill">✓ Firmado</span></div>';
+  html += '</div>';
+  document.getElementById('summary-content').innerHTML = html;
+
+  // Toggle de acciones según ticket
+  document.getElementById('acciones-con-ticket').style.display  = tieneTicket ? '' : 'none';
+  document.getElementById('acciones-sin-ticket').style.display  = tieneTicket ? 'none' : '';
+  document.getElementById('summary-subtitle').textContent       = tieneTicket
+    ? 'Documentos firmados — listo para guardar y enviar.'
+    : 'Documentos firmados — falta el ticket de compra.';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RECOLECTAR DATOS
+// ═══════════════════════════════════════════════════════════════
+function recolectarDatos() {
+  var motivos = getChecked('motivos');
+  var otro = v('otro-motivo'); if(otro!=='—') motivos.push(otro);
+  var valoracion = valoracionToArray();
+  var otroVal = v('otro-valoracion'); if(otroVal!=='—') valoracion.push(otroVal);
+  var dolorList = dolorSelected.slice();
+  var otroDolor = v('otro-dolor'); if(otroDolor!=='—') dolorList.push(otroDolor);
+  var fractText = v('fracturas-bool');
+  var fractDet = v('fracturas-detalle');
+  if (fractText === 'Sí' && fractDet !== '—') fractText = 'Sí — ' + fractDet;
+
+  return {
+    sucursal: sucursalActual,
+    especialista: especialistaActual,
+    fecha: v('fecha'),
+    nombre: v('nombre'),
+    sexo: v('sexo'),
+    edad: v('edad'),
+    telefono: v('tel'),
+    email: v('email'),
+    ocupacion: v('ocup'),
+    actividad: v('actfis'),
+    estatura: v('estatura'),
+    peso: v('peso'),
+    como_entero: v('enterado'),
+    antecedentes: v('antecedentes'),
+    cirugias: v('cirugias'),
+    lesiones: fractText,
+    fracturas: fractText,
+    pisada: v('pisada'),
+    motivos: motivos.join(' | '),
+    dolor: dolorList.join(' | '),
+    valoracion: valoracion.join(' | '),
+    talla: v('talla'),
+    calzado: v('tipo-calzado'),
+    num_plantilla: v('num-plantilla'),
+    horma: v('horma'),
+    orden_tipo: v('orden-tipo'),
+    densidad: v('densidad'),
+    entrega: v('entrega'),
+    observaciones: v('observaciones'),
+    ticket_codigo: v('ticket-codigo')
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  GUARDAR Y ENVIAR (con ticket)
+// ═══════════════════════════════════════════════════════════════
+async function guardarYEnviar() {
+  var btn = document.getElementById('btn-guardar-enviar');
+  var statusWrap = document.getElementById('status-wrap');
+  var statusMsg = document.getElementById('status-msg');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Procesando...';
+  statusWrap.style.display = '';
+  statusMsg.className = 'drive-status uploading';
+  statusMsg.textContent = '⏳ Generando expediente PDF...';
+
+  try {
+    var pdfDoc = generarPDF();
+    var pdfBase64 = pdfDoc.output('datauristring').split(',')[1];
+    var datos = recolectarDatos();
+    var nombre = datos.nombre || 'cliente';
+    var fileName = ('Sidhe_'+nombre+'_'+datos.fecha).replace(/[^a-z0-9_\-\.]/gi,'_') + '.pdf';
+
+    var payload = Object.assign({}, datos, {
+      action: modoEdicion === 'completar_ticket' ? 'updateTicket' : 'save',
+      id: expedienteEditandoId,
+      fileName: fileName,
+      pdfBase64: pdfBase64,
+      ticket_foto_base64: ticketImageData ? ticketImageData.split(',')[1] : '',
+      enviar_whatsapp: true
+    });
+
+    statusMsg.textContent = '☁ Guardando en Drive y enviando WhatsApp...';
+
+    var controller = new AbortController();
+    var timeoutId = setTimeout(function(){ controller.abort(); }, 30000);
+
+    var res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    clearTimeout(timeoutId);
+
+    var resText = await res.text();
+    var json = JSON.parse(resText);
+    if (!json.ok) throw new Error(json.error || 'Error del servidor');
+
+    pdfDriveUrl = json.url_pdf || '';
+    statusMsg.className = 'drive-status done';
+    statusMsg.innerHTML = '✓ Expediente enviado correctamente' + (json.whatsapp_sent ? ' — WhatsApp enviado' : '');
+    document.getElementById('btn-prev-resumen').style.display = 'none';
+    document.getElementById('btn-volver-home').style.display = '';
+    btn.style.display = 'none';
+
+  } catch(err) {
+    statusMsg.className = 'drive-status error';
+    statusMsg.textContent = '✗ Error: ' + err.message;
+    btn.disabled = false;
+    btn.textContent = '🔄 Reintentar';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DESCARGAR PDF LOCAL
+// ═══════════════════════════════════════════════════════════════
+function descargarPDFLocal() {
+  try {
+    var pdfDoc = generarPDF();
+    var nombre = v('nombre') || 'cliente';
+    var fileName = ('Sidhe_'+nombre+'_'+v('fecha')).replace(/[^a-z0-9_\-\.]/gi,'_') + '.pdf';
+    pdfDoc.save(fileName);
+    showToast('✓ PDF descargado');
+  } catch(err) {
+    showToast('✗ Error generando PDF');
+  }
+}
+
+function descargarPDFRecepcionLocal() {
+  try {
+    var pdfDoc = generarPDFRecepcion();
+    var nombre = document.getElementById('rec-nombre').value.trim() || 'paciente';
+    var fileName = ('Sidhe_RECEPCION_'+nombre+'_'+yyyy+'-'+mm+'-'+dd).replace(/[^a-z0-9_\-\.]/gi,'_') + '.pdf';
+    pdfDoc.save(fileName);
+    showToast('✓ PDF descargado');
+  } catch(err) {
+    showToast('✗ Error generando PDF');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  GUARDAR PENDIENTE (sin ticket)
+// ═══════════════════════════════════════════════════════════════
+async function guardarPendiente() {
+  var btn = document.getElementById('btn-guardar-pendiente');
+  var statusWrap = document.getElementById('status-wrap');
+  var statusMsg = document.getElementById('status-msg');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Guardando...';
+  statusWrap.style.display = '';
+  statusMsg.className = 'drive-status uploading';
+  statusMsg.textContent = '⏳ Generando expediente PDF...';
+
+  try {
+    var pdfDoc = generarPDF();
+    var pdfBase64 = pdfDoc.output('datauristring').split(',')[1];
+    var datos = recolectarDatos();
+    var nombre = datos.nombre || 'cliente';
+    var fileName = ('Sidhe_PEND_'+nombre+'_'+datos.fecha).replace(/[^a-z0-9_\-\.]/gi,'_') + '.pdf';
+
+    var payload = Object.assign({}, datos, {
+      action: 'save',
+      fileName: fileName,
+      pdfBase64: pdfBase64,
+      ticket_foto_base64: '',
+      enviar_whatsapp: false,
+      estado: 'pendiente'
+    });
+
+    statusMsg.textContent = '☁ Guardando en Drive...';
+
+    var controller = new AbortController();
+    var timeoutId = setTimeout(function(){ controller.abort(); }, 25000);
+
+    var res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    clearTimeout(timeoutId);
+
+    var resText = await res.text();
+    var json = JSON.parse(resText);
+    if (!json.ok) throw new Error(json.error || 'Error del servidor');
+
+    statusMsg.className = 'drive-status done';
+    statusMsg.textContent = '✓ Expediente guardado como pendiente';
+    document.getElementById('btn-prev-resumen').style.display = 'none';
+    document.getElementById('btn-volver-home').style.display = '';
+    btn.style.display = 'none';
+
+  } catch(err) {
+    statusMsg.className = 'drive-status error';
+    statusMsg.textContent = '✗ Error: ' + err.message;
+    btn.disabled = false;
+    btn.textContent = '🔄 Reintentar';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RESET FORMULARIO
+// ═══════════════════════════════════════════════════════════════
+function resetFormulario() {
+  var ids = ['especialista','fecha','nombre','sexo','edad','tel','email','ocup','actfis','estatura','peso','enterado',
+             'antecedentes','cirugias','fracturas-bool','fracturas-detalle','pisada','otro-motivo','otro-dolor','otro-valoracion',
+             'talla','tipo-calzado','calzado-cons','num-plantilla','horma','orden-tipo','densidad','entrega','observaciones',
+             'sig-nombre-cons','sig-nombre-inst','ticket-codigo'];
+  ids.forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) { el.value=''; el.classList.remove('error'); }
+  });
+  setDefaultFecha();
+  calcularFechaEntrega();
+  document.getElementById('fracturas-detalle-wrap').style.display = 'none';
+  document.querySelectorAll('#motivos input').forEach(function(cb){ cb.checked=false; });
+  document.querySelectorAll('.check-item').forEach(function(it){ it.classList.remove('checked'); });
+  document.querySelectorAll('.side-btn').forEach(function(b){ b.classList.remove('on'); });
+  document.querySelectorAll('.val-btn').forEach(function(b){ b.classList.remove('on','neutro'); });
+  document.querySelectorAll('.lat-btn').forEach(function(b){ b.classList.remove('on'); });
+  document.querySelectorAll('.lat-btns').forEach(function(b){ b.style.display='none'; });
+  document.querySelectorAll('.orden-btn').forEach(function(b){ b.classList.remove('on'); });
+  dolorSelected = [];
+  valoracionSelected = {};
+  /* ═══ PARCHE 6 ═══ Limpiar firmas capturadas además de los canvases */
+  ['canvas-cons','canvas-inst'].forEach(function(id){
+    var c = document.getElementById(id);
+    if (c) c.getContext('2d').clearRect(0,0,c.width,c.height);
+    delete firmasCapturadas[id];
+  });
+  ['hint-cons','hint-inst'].forEach(function(id){
+    var h = document.getElementById(id);
+    if (h) h.style.opacity = '1';
+  });
+  removeTicket();
+  currentStep = 0;
+  document.getElementById('prog-fill').style.width = '0%';
+  for (var i=0;i<6;i++) {
+    var t = document.getElementById('step'+i);
+    if (t) { t.classList.remove('active','done'); }
+  }
+  document.getElementById('step0').classList.add('active');
+  document.getElementById('status-wrap').style.display = 'none';
+  document.getElementById('btn-guardar-enviar').disabled = false;
+  document.getElementById('btn-guardar-enviar').textContent = '💾 Guardar y enviar por WhatsApp';
+  document.getElementById('btn-guardar-enviar').style.display = '';
+  document.getElementById('btn-guardar-pendiente').disabled = false;
+  document.getElementById('btn-guardar-pendiente').textContent = '⏳ Guardar como pendiente';
+  document.getElementById('btn-guardar-pendiente').style.display = '';
+  document.getElementById('btn-prev-resumen').style.display = '';
+  document.getElementById('btn-volver-home').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RESIZE — re-ajusta el ancho del canvas si cambia el viewport
+//  (la captura previa de firma en firmasCapturadas evita perderla)
+// ═══════════════════════════════════════════════════════════════
+window.addEventListener('resize', function(){
+  ['canvas-cons','canvas-inst','canvas-rec'].forEach(function(id){
+    var canvas = document.getElementById(id);
+    if (!canvas) return;
+    var wrap = canvas.parentElement;
+    var newW = wrap.offsetWidth || 800;
+    if (Math.abs(canvas.width - newW) > 10) {
+      canvas.width = newW;
+    }
+  });
+});
+
+</script>
+</body>
+</html>
